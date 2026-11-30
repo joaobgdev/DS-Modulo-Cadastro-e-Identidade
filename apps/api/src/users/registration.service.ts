@@ -10,6 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { KeycloakAdminService } from './keycloak-admin.service';
 import { isValidCnpj } from './clinic.service';
 import { CreateRegistrationDto, RegistrationProfile } from './registration.dto';
+import { studentPeriods } from './student.constants';
 
 const isPhone = (value: string) => /^\d{10,11}$/.test(value.replace(/\D/g, ''));
 
@@ -116,6 +117,9 @@ export class RegistrationService {
                 institution: dto.studentInstitution!.trim(),
                 course: dto.studentCourse!.trim(),
                 academicRegistration: dto.studentRegistration!.trim(),
+                period: dto.studentPeriod!,
+                supervisor: dto.studentSupervisor!.trim(),
+                weeklyHours: dto.studentWeeklyHours?.trim() || null,
               },
             },
           } : {}),
@@ -221,10 +225,21 @@ export class RegistrationService {
     )) {
       throw new BadRequestException('Informe o conselho profissional e o número de registro.');
     }
-    if (dto.profile === RegistrationProfile.ESTUDANTE && (
-      !dto.studentInstitution?.trim() || !dto.studentCourse?.trim() || !dto.studentRegistration?.trim()
-    )) {
-      throw new BadRequestException('Informe a instituição de ensino, o curso e a matrícula acadêmica.');
+    if (dto.profile === RegistrationProfile.ESTUDANTE) {
+      const validPeriod = studentPeriods.some(period => period === dto.studentPeriod);
+      const supervisor = dto.studentSupervisor?.trim() ?? '';
+      if (
+        !dto.studentInstitution?.trim() ||
+        !dto.studentCourse?.trim() ||
+        !dto.studentRegistration?.trim() ||
+        !validPeriod ||
+        supervisor.length < 2 ||
+        supervisor.length > 120
+      ) {
+        throw new BadRequestException(
+          'Informe a instituição de ensino, o curso, a matrícula, um período válido e o supervisor responsável.',
+        );
+      }
     }
   }
 

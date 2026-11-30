@@ -1094,6 +1094,122 @@
           "clinics"
         ]
       }
+    },
+    "/api/v1/users/students": {
+      "get": {
+        "operationId": "StudentController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StudentProfileResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "appstart_session": []
+          }
+        ],
+        "summary": "Listar estudantes e estagiários",
+        "tags": [
+          "students"
+        ]
+      }
+    },
+    "/api/v1/users/students/{id}": {
+      "get": {
+        "operationId": "StudentController_findById",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentProfileResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "appstart_session": []
+          }
+        ],
+        "summary": "Consultar cadastro de estudante ou estagiário",
+        "tags": [
+          "students"
+        ]
+      }
     }
   },
   "info": {
@@ -1618,6 +1734,30 @@
           "studentRegistration": {
             "type": "string",
             "maxLength": 40
+          },
+          "studentPeriod": {
+            "type": "string",
+            "enum": [
+              "1º",
+              "2º",
+              "3º",
+              "4º",
+              "5º",
+              "6º",
+              "7º",
+              "8º",
+              "9º",
+              "10º"
+            ]
+          },
+          "studentSupervisor": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "studentWeeklyHours": {
+            "type": "string",
+            "maxLength": 20
           }
         },
         "required": [
@@ -1971,6 +2111,85 @@
           "telefone",
           "email",
           "endereco",
+          "isActive",
+          "createdAt"
+        ]
+      },
+      "StudentProfileResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "cpf": {
+            "type": "object",
+            "nullable": true
+          },
+          "nascimento": {
+            "type": "object",
+            "nullable": true
+          },
+          "telefone": {
+            "type": "object",
+            "nullable": true
+          },
+          "email": {
+            "type": "string"
+          },
+          "endereco": {
+            "type": "object",
+            "nullable": true
+          },
+          "instituicao": {
+            "type": "string"
+          },
+          "curso": {
+            "type": "string"
+          },
+          "matricula": {
+            "type": "string"
+          },
+          "periodo": {
+            "type": "string",
+            "enum": [
+              "1º",
+              "2º",
+              "3º",
+              "4º",
+              "5º",
+              "6º",
+              "7º",
+              "8º",
+              "9º",
+              "10º"
+            ],
+            "nullable": true
+          },
+          "supervisorResponsavel": {
+            "type": "object",
+            "nullable": true
+          },
+          "cargaHorariaSemanal": {
+            "type": "object",
+            "nullable": true
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "email",
+          "instituicao",
+          "curso",
+          "matricula",
           "isActive",
           "createdAt"
         ]
