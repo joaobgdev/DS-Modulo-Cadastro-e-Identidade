@@ -7,13 +7,15 @@ import { ClinicService } from './clinic.service';
 import { KeycloakAdminService } from './keycloak-admin.service';
 import { RegistrationController } from './registration.controller';
 import { RegistrationService } from './registration.service';
+import { StudentController } from './student.controller';
+import { StudentService } from './student.service';
 import { UserController } from './user.controller';
 import { UserService } from './user.service';
 
 @Module({
   imports: [AuthModule],
-  controllers: [UserController, RegistrationController, AdministrativeController, ClinicController],
-  providers: [UserService, KeycloakAdminService, AdministrativeService, ClinicService, RegistrationService],
-  exports: [UserService, AdministrativeService, ClinicService],
+  controllers: [UserController, RegistrationController, AdministrativeController, ClinicController, StudentController],
+  providers: [UserService, KeycloakAdminService, AdministrativeService, ClinicService, RegistrationService, StudentService],
+  exports: [UserService, AdministrativeService, ClinicService, StudentService],
 })
 export class UserModule {}
