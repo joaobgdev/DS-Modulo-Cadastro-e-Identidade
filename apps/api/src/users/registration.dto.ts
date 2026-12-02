@@ -10,11 +10,13 @@ import {
   IsDateString,
   IsEmail,
   IsEnum,
+  IsIn,
   IsOptional,
   IsString,
   MaxLength,
   MinLength,
 } from 'class-validator';
+import { studentPeriods, type StudentPeriod } from './student.constants';
 
 export enum RegistrationProfile {
   CLINICA = 'CLINICA',
@@ -263,6 +265,28 @@ export class CreateRegistrationDto {
   @IsString()
   @MaxLength(40)
   studentRegistration?: string;
+
+  @ApiPropertyOptional({ enum: studentPeriods })
+  @IsOptional()
+  @IsIn(studentPeriods)
+  studentPeriod?: StudentPeriod;
+
+  @ApiPropertyOptional({ minLength: 2, maxLength: 120 })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MinLength(2)
+  @MaxLength(120)
+  studentSupervisor?: string;
+
+  @ApiPropertyOptional({ maxLength: 20 })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' && value.trim() ? value.trim() : undefined,
+  )
+  @IsString()
+  @MaxLength(20)
+  studentWeeklyHours?: string;
 }
 
 export class RegistrationResponseDto {

@@ -115,6 +115,68 @@ describe('RegistrationService', () => {
     }));
   });
 
+  it('persists required student details and the optional weekly workload', async () => {
+    const dto: CreateRegistrationDto = {
+      ...credentials,
+      profile: RegistrationProfile.ESTUDANTE,
+      cpf: '52998224725',
+      birthDate: '2000-01-15',
+      studentInstitution: 'UFPE',
+      studentCourse: 'Enfermagem',
+      studentRegistration: '20260001',
+      studentPeriod: '3º',
+      studentSupervisor: 'Dra. Ana Souza',
+      studentWeeklyHours: '20h',
+    };
+    prisma.userProfile.findFirst.mockResolvedValue(null);
+    keycloak.createUser.mockResolvedValue('kc-student-id');
+    prisma.userProfile.create.mockResolvedValue({
+      isActiveLocal: false,
+      roleSnapshot: UserRole.USER,
+      requestedRole: UserRole.ESTUDANTE,
+    });
+
+    await expect(service.create(dto)).resolves.toEqual({
+      isActive: false,
+      role: UserRole.USER,
+      requestedRole: UserRole.ESTUDANTE,
+    });
+    expect(prisma.userProfile.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        studentProfile: {
+          create: {
+            institution: 'UFPE',
+            course: 'Enfermagem',
+            academicRegistration: '20260001',
+            period: '3º',
+            supervisor: 'Dra. Ana Souza',
+            weeklyHours: '20h',
+          },
+        },
+      }),
+    }));
+  });
+
+  it.each([
+    [undefined, 'Dra. Ana Souza'],
+    ['11º' as CreateRegistrationDto['studentPeriod'], 'Dra. Ana Souza'],
+    ['3º', ' '],
+  ] as const)('rejects student registration with missing or invalid required academic details', async (studentPeriod, studentSupervisor) => {
+    await expect(service.create({
+      ...credentials,
+      profile: RegistrationProfile.ESTUDANTE,
+      cpf: '52998224725',
+      birthDate: '2000-01-15',
+      studentInstitution: 'UFPE',
+      studentCourse: 'Enfermagem',
+      studentRegistration: '20260001',
+      studentSupervisor,
+      ...(studentPeriod !== undefined ? { studentPeriod } : {}),
+    })).rejects.toBeInstanceOf(BadRequestException);
+    expect(keycloak.createUser).not.toHaveBeenCalled();
+    expect(prisma.userProfile.findFirst).not.toHaveBeenCalled();
+  });
+
   it('rejects mismatched passwords before provisioning an identity', async () => {
     await expect(service.create({
       ...credentials,
