@@ -30,6 +30,8 @@ describe('AuthService', () => {
       street: null,
       houseNumber: null,
       addressComplement: null,
+      city: null,
+      state: null,
       socialName: null,
       roleSnapshot: UserRole.SAUDE,
       requestedRole: null,

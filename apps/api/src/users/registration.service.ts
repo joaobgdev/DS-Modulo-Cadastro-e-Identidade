@@ -6,16 +6,13 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { Prisma, UserRole } from '@prisma/client';
-import { isEmail } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { KeycloakAdminService } from './keycloak-admin.service';
 import { isValidCnpj } from './clinic.service';
-import { CreateRegistrationDto, PatientNationality, RegistrationProfile } from './registration.dto';
+import { CreateRegistrationDto, RegistrationProfile } from './registration.dto';
 import { studentPeriods } from './student.constants';
 
 const isPhone = (value: string) => /^\d{10,11}$/.test(value.replace(/\D/g, ''));
-const patientBloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Não sei'];
-const patientAllergyAnswers = ['Sim', 'Não', 'Não sei'];
 
 function isValidCpf(value: string): boolean {
   const cpf = value.replace(/\D/g, '');
@@ -44,8 +41,7 @@ export class RegistrationService {
   async create(dto: CreateRegistrationDto) {
     const isPatient = dto.profile === RegistrationProfile.PACIENTE;
     this.validate(dto);
-    const cpf = isPatient ? dto.cpf?.replace(/\D/g, '') : dto.cpf;
-    await this.assertUnique(dto, cpf);
+    await this.assertUnique(dto);
 
     const requestedRole = isPatient ? null : this.roleFor(dto.profile);
     const role = isPatient ? UserRole.PACIENTE : UserRole.USER;
@@ -55,6 +51,8 @@ export class RegistrationService {
       dto.houseNumber,
       dto.addressComplement,
       `CEP ${dto.postalCode}`,
+      dto.city,
+      dto.state,
     ].filter(Boolean).join(', ');
 
     const keycloakUserId = await this.keycloak.createUser({
@@ -73,7 +71,7 @@ export class RegistrationService {
           keycloakUserId,
           name: dto.name.trim(),
           email: dto.email,
-          cpf: cpf || null,
+          cpf: dto.cpf || null,
           birthDate: dto.birthDate ? new Date(`${dto.birthDate}T00:00:00.000Z`) : null,
           phone: dto.phone.trim(),
           address,
@@ -81,6 +79,8 @@ export class RegistrationService {
           street: dto.street.trim(),
           houseNumber: dto.houseNumber.trim(),
           addressComplement: dto.addressComplement ?? null,
+          city: dto.city.trim(),
+          state: dto.state,
           socialName: dto.socialName ?? null,
           roleSnapshot: role,
           requestedRole,
@@ -130,19 +130,27 @@ export class RegistrationService {
           ...(isPatient ? {
             patientProfile: {
               create: {
-                cns: dto.cns!,
-                nationality: dto.nationality!,
+                cns: dto.cns || null,
+                nationality: dto.nationality?.trim() || null,
                 rg: dto.rg?.trim() || null,
                 gender: dto.gender ?? null,
                 race: dto.race ?? null,
                 bloodType: dto.bloodType ?? null,
                 hasAllergies: dto.hasAllergies ?? null,
-                allergies: dto.hasAllergies === 'Sim' ? dto.allergies!.trim() : null,
+                allergies: dto.allergies?.trim() || null,
                 healthConditions: dto.healthConditions?.trim() || null,
                 emergencyName: dto.emergencyName?.trim() || null,
                 emergencyPhone: dto.emergencyPhone?.trim() || null,
                 emergencyRelationship: dto.emergencyRelationship ?? null,
-                emergencyEmail: dto.emergencyEmail?.trim() || null,
+                emergencyEmail: dto.emergencyEmail?.trim().toLowerCase() || null,
+                careType: dto.patientCareType ?? null,
+                healthPlanName: dto.healthPlanName?.trim() || null,
+                healthPlanNumber: dto.healthPlanNumber?.trim() || null,
+                healthPlanExpiry: dto.healthPlanExpiry
+                  ? new Date(`${dto.healthPlanExpiry}T00:00:00.000Z`)
+                  : null,
+                healthPlanCoverage: dto.healthPlanCoverage?.trim() || null,
+                referredBy: dto.referredBy?.trim() || null,
               },
             },
           } : {}),
@@ -187,54 +195,24 @@ export class RegistrationService {
       throw new BadRequestException('Nome deve possuir no máximo 120 caracteres.');
     }
     if (dto.profile !== RegistrationProfile.CLINICA) {
-      if (dto.profile !== RegistrationProfile.PACIENTE && (!dto.cpf || !isValidCpf(dto.cpf))) {
-        throw new BadRequestException('Informe um CPF válido.');
-      }
+      if (!dto.cpf || !isValidCpf(dto.cpf)) throw new BadRequestException('Informe um CPF válido.');
       if (!dto.birthDate || new Date(`${dto.birthDate}T00:00:00.000Z`) > new Date()) {
         throw new BadRequestException('Informe uma data de nascimento válida que não esteja no futuro.');
       }
     }
     if (dto.profile === RegistrationProfile.PACIENTE) {
-      if (dto.nationality !== PatientNationality.Brasileira && dto.nationality !== PatientNationality.Estrangeira) {
-        throw new BadRequestException('Selecione a nacionalidade.');
+      if (dto.cns && !/^\d{15}$/.test(dto.cns)) {
+        throw new BadRequestException('Informe os 15 dígitos do Cartão SUS ou deixe o campo em branco.');
       }
-      const cpf = dto.cpf?.trim() ?? '';
-      const rg = dto.rg?.trim() ?? '';
-      const isBrazilian = dto.nationality === PatientNationality.Brasileira;
-      if ((isBrazilian || cpf) && (!/^(\d{11}|\d{3}\.\d{3}\.\d{3}-\d{2})$/.test(cpf) || !isValidCpf(cpf))) {
-        throw new BadRequestException('Informe um CPF válido.');
+      if (!dto.emergencyName && (dto.emergencyPhone || dto.emergencyRelationship)) {
+        throw new BadRequestException('Preencha todos os dados do contato de emergência.');
       }
-      if (isBrazilian && !rg) throw new BadRequestException('Informe o RG.');
-      if ([...rg].length > 30) throw new BadRequestException('O RG deve ter no máximo 30 caracteres.');
-
-      if (!dto.cns || !/^\d{15}$/.test(dto.cns)) {
-        throw new BadRequestException('Informe os 15 dígitos do Cartão SUS.');
-      }
-      if (!dto.bloodType || !patientBloodTypes.includes(dto.bloodType)) {
-        throw new BadRequestException('Selecione o tipo sanguíneo.');
-      }
-      if (!dto.hasAllergies || !patientAllergyAnswers.includes(dto.hasAllergies)) {
-        throw new BadRequestException('Informe se você tem alergias conhecidas.');
-      }
-      if (dto.hasAllergies === 'Sim' && !dto.allergies?.trim()) {
-        throw new BadRequestException('Informe quais são as alergias.');
-      }
-      if (!dto.healthConditions?.trim()) {
-        throw new BadRequestException('Informe suas condições de saúde ou digite “Nenhuma”.');
-      }
-      const emergencyName = dto.emergencyName?.trim() ?? '';
-      const emergencyPhone = dto.emergencyPhone?.trim() ?? '';
-      const emergencyRelationship = dto.emergencyRelationship?.trim() ?? '';
-      const emergencyEmail = dto.emergencyEmail?.trim() ?? '';
-      if (emergencyEmail && !isEmail(emergencyEmail)) {
-        throw new BadRequestException('Informe um e-mail válido para o contato.');
-      }
-      if (
-        emergencyName.split(/\s+/).length < 2 ||
-        !/^[\d\s()+-]+$/.test(emergencyPhone) ||
-        !isPhone(emergencyPhone) ||
-        !emergencyRelationship
-      ) {
+      if (dto.emergencyName && (
+        dto.emergencyName.trim().split(/\s+/).length < 2 ||
+        !dto.emergencyPhone ||
+        !isPhone(dto.emergencyPhone) ||
+        !dto.emergencyRelationship
+      )) {
         throw new BadRequestException('Preencha nome, telefone e relação do contato de emergência.');
       }
     }
@@ -280,16 +258,16 @@ export class RegistrationService {
     }
   }
 
-  private async assertUnique(dto: CreateRegistrationDto, cpf?: string): Promise<void> {
+  private async assertUnique(dto: CreateRegistrationDto): Promise<void> {
     const existing = await this.prisma.userProfile.findFirst({
       where: {
         OR: [
           { email: dto.email },
-          ...(cpf ? [{ cpf }] : []),
+          ...(dto.cpf ? [{ cpf: dto.cpf }] : []),
         ],
       },
     });
-    if (existing) throw new ConflictException('Já existe um cadastro com este e-mail ou CPF.');
+    if (existing) throw new ConflictException('Já existe um cadastro com este e-mail, CPF ou RG.');
 
     if (dto.profile === RegistrationProfile.CLINICA) {
       const clinic = await this.prisma.clinicProfile.findFirst({
