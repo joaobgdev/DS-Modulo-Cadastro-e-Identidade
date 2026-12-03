@@ -27,7 +27,7 @@ function startPatient() {
 function fillBasicData() {
   for (const [label, value] of [
     [/Nome completo/, 'Maria Silva'], [/CPF/, '529.982.247-25'],
-    [/Data de nascimento/, '2000-01-15'], [/Telefone \/ WhatsApp/, '(81) 99999-9999'],
+    [/Data de nascimento/, '15012000'], [/Telefone \/ WhatsApp/, '(81) 99999-9999'],
     [/E-mail/, 'maria@example.com'],
   ] as const) fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
@@ -74,6 +74,8 @@ describe('Cadastro — KAN-80 e KAN-81', () => {
       data: { isActive: true, role: 'PACIENTE', requestedRole: null },
     } as never);
     openRegistration(); startPatient(); fillBasicData();
+    expect(screen.getByLabelText(/Data de nascimento/)).toHaveAttribute('placeholder', 'DD/MM/AAAA');
+    expect(screen.getByLabelText(/Data de nascimento/)).toHaveValue('15/01/2000');
     fireEvent.change(screen.getByLabelText(/CEP/), { target: { value: '50000000' } });
     expect(screen.getByLabelText(/CEP/)).toHaveValue('50000-000');
     await waitFor(() => expect(screen.getByLabelText(/^Rua/)).toHaveValue('Rua das Flores'));
@@ -102,7 +104,7 @@ describe('Cadastro — KAN-80 e KAN-81', () => {
     expect(screen.getAllByRole('heading', { level: 3 }).map(heading => heading.textContent)).toEqual(reviewSections);
     expect(within(screen.getByRole('region', { name: 'Dados pessoais' })).getByText('012 3456 7890 1234')).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'Formas de contato' })).getByText('(81) 99999-9999')).toBeInTheDocument();
-    for (const value of ['50000-000', 'Rua das Flores Nova', 'S/N', 'Recife', 'PE - Pernambuco', '529.982.247-25']) {
+    for (const value of ['15/01/2000', '50000-000', 'Rua das Flores Nova', 'S/N', 'Recife', 'PE - Pernambuco', '529.982.247-25']) {
       expect(screen.getByText(value)).toBeInTheDocument();
     }
     expect(screen.queryByText('Complemento')).toBeNull();
@@ -135,6 +137,7 @@ describe('Cadastro — KAN-80 e KAN-81', () => {
     expect(registrationSpy).toHaveBeenCalledWith(expect.objectContaining({
       profile: 'PACIENTE',
       cpf: '52998224725',
+      birthDate: '2000-01-15',
       password: 'uma-senha-segura-123',
       confirmPassword: 'uma-senha-segura-123',
       postalCode: '50000000',
@@ -576,9 +579,9 @@ describe('Cadastro — KAN-80 e KAN-81', () => {
     });
 
   it('rejeita formatos inválidos e datas futuras, permitindo omitir respostas opcionais', () => {
-    const valid = { ...emptyBasicData, name: 'Maria Silva', cpf: '12345678900', birthDate: '2000-01-15', phone: '81999999999', email: 'maria@example.com', address: 'Rua das Flores, Recife' };
+    const valid = { ...emptyBasicData, name: 'Maria Silva', cpf: '12345678900', birthDate: '15/01/2000', phone: '81999999999', email: 'maria@example.com', address: 'Rua das Flores, Recife' };
     expect(basicDataSchema.safeParse(valid).success).toBe(true);
-    for (const invalid of [{ cpf: '123' }, { phone: 'abc81999999999' }, { email: 'invalido' }, { birthDate: '2999-01-01' }, { birthDate: '2001-02-30' }, { name: '   ' }]) {
+    for (const invalid of [{ cpf: '123' }, { phone: 'abc81999999999' }, { email: 'invalido' }, { birthDate: '01/01/2999' }, { birthDate: '30/02/2001' }, { name: '   ' }]) {
       expect(basicDataSchema.safeParse({ ...valid, ...invalid }).success).toBe(false);
     }
   });

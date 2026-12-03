@@ -22,6 +22,7 @@ import {
   emergencyFields,
   emergencyRelationships,
   emptyBasicData,
+  formatBrazilianDate,
   formatCep,
   formatCns,
   formatCnpj,
@@ -34,6 +35,7 @@ import {
   registrationProfiles,
   registrationSchema,
   studentPeriods,
+  toIsoDate,
   type BasicData,
   type RegistrationProfile,
 } from './registration-model';
@@ -49,7 +51,7 @@ type SelectOption = string | { readonly value: string; readonly label: string };
 const fields = {
   name: { label: 'Nome completo (como aparece na certidão de nascimento)', placeholder: 'Maria Silva', autoComplete: 'name' },
   cpf: { label: 'CPF', placeholder: '000.000.000-00', inputMode: 'numeric' },
-  birthDate: { label: 'Data de nascimento', type: 'date', autoComplete: 'bday' },
+  birthDate: { label: 'Data de nascimento', type: 'text', placeholder: 'DD/MM/AAAA', inputMode: 'numeric', autoComplete: 'bday' },
   phone: { label: 'Telefone / WhatsApp', placeholder: '(81) 90000-0000', type: 'tel', autoComplete: 'tel' },
   email: { label: 'E-mail', placeholder: 'voce@email.com', type: 'email', autoComplete: 'email' },
   cep: { label: 'CEP', placeholder: '00000-000', autoComplete: 'postal-code', inputMode: 'numeric' },
@@ -129,7 +131,7 @@ const clinicBasicFields = ['name', 'email', 'phone', 'cep', 'street', 'houseNumb
 const fieldClassName = 'h-12 rounded-[1.25rem] border-line-strong bg-surface text-base';
 const sectionClassName = 'mb-7 border-b border-line pb-7 last:mb-0 last:border-b-0 last:pb-0';
 const patientFormatters: Partial<Record<keyof BasicData, (value: string) => string>> = {
-  cpf: formatCpf, cep: formatCep, cns: formatCns, phone: formatPhone, emergencyPhone: formatPhone,
+  cpf: formatCpf, birthDate: formatBrazilianDate, cep: formatCep, cns: formatCns, phone: formatPhone, emergencyPhone: formatPhone,
   clinicCnpj: formatCnpj,
 };
 
@@ -265,7 +267,7 @@ export function RegistrationPage() {
           clinicSpecialties: formData.clinicSpecialties.trim() || undefined,
         } : {
           cpf: formData.cpf.replace(/\D/g, ''),
-          birthDate: formData.birthDate,
+          birthDate: toIsoDate(formData.birthDate),
           socialName: formData.usesSocialName === 'yes' ? formData.socialName.trim() || undefined : undefined,
           ...(isPatient ? {
             cns: formData.cns.replace(/\D/g, '') || undefined,
@@ -463,7 +465,7 @@ export function RegistrationPage() {
         const value = resolveOptionLabel(name, data[name].trim());
         return <div key={name} className="min-w-0">
           <dt className="text-base text-muted">{name === 'name' && isPatient ? 'Nome completo' : name === 'name' && isClinic ? 'Razão social' : fields[name].label}</dt>
-          <dd className="mt-1 break-words font-medium text-heading">{name === 'birthDate' ? value.split('-').reverse().join('/') : value}</dd>
+          <dd className="mt-1 break-words font-medium text-heading">{value}</dd>
         </div>;
       })}
     </dl>;
