@@ -55,6 +55,14 @@ const ROLE_TO_KEYCLOAK: Record<UserRole, string> = {
 
 const APPLICATION_KEYCLOAK_ROLES = new Set(Object.values(ROLE_TO_KEYCLOAK));
 
+function splitFullName(name: string): { firstName: string; lastName: string } {
+  const [firstName = '', ...lastNameParts] = name.trim().split(/\s+/);
+  return {
+    firstName,
+    lastName: lastNameParts.join(' ') || firstName,
+  };
+}
+
 @Injectable()
 export class KeycloakAdminService {
   private accessToken?: { value: string; expiresAt: number };
@@ -62,13 +70,13 @@ export class KeycloakAdminService {
   constructor(@Inject(AUTH_CONFIG) private readonly config: AuthConfig) {}
 
   async createUser(input: ProviderUserInput): Promise<string> {
+    const name = splitFullName(input.name);
     const response = await this.request('/users', {
       method: 'POST',
       body: JSON.stringify({
         username: input.email,
         email: input.email,
-        firstName: input.name,
-        lastName: '',
+        ...name,
         enabled: input.enabled ?? true,
         emailVerified: false,
         ...(input.password
@@ -121,14 +129,15 @@ export class KeycloakAdminService {
     const desiredRole = input.role ?? previous.applicationRole;
     try {
       if (input.name !== undefined || input.email !== undefined) {
+        const name = input.name === undefined ? undefined : splitFullName(input.name);
         const email = input.email ?? previous.user.email ?? previous.user.username;
         if (!email) throw new BadGatewayException('Identidade Keycloak sem e-mail utilizável.');
         await this.putUser(userId, {
           ...previous.user,
           username: email,
           email,
-          firstName: input.name ?? previous.user.firstName ?? '',
-          lastName: input.name !== undefined ? '' : previous.user.lastName,
+          firstName: name?.firstName ?? previous.user.firstName ?? '',
+          lastName: name?.lastName ?? previous.user.lastName ?? '',
         });
       }
       if (desiredRole !== previous.applicationRole) await this.setApplicationRole(userId, desiredRole);
