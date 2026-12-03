@@ -26,6 +26,7 @@ export * from './createRegistrationDto';
 export * from './createRegistrationDtoAdminSector';
 export * from './createRegistrationDtoAdminShift';
 export * from './createRegistrationDtoClinicFacilityType';
+export * from './createRegistrationDtoNationality';
 export * from './createRegistrationDtoProfile';
 export * from './createRegistrationDtoStudentPeriod';
 export * from './createUserDto';

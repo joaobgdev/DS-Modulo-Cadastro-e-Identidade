@@ -1581,6 +1581,19 @@
             "type": "string",
             "example": "12345678901"
           },
+          "nationality": {
+            "type": "string",
+            "enum": [
+              "Brasileira",
+              "Estrangeira"
+            ],
+            "description": "Obrigatória para pacientes."
+          },
+          "rg": {
+            "type": "string",
+            "maxLength": 30,
+            "description": "Obrigatório para pacientes de nacionalidade brasileira."
+          },
           "birthDate": {
             "type": "string",
             "example": "2000-01-15",
@@ -1637,25 +1650,36 @@
             "type": "string"
           },
           "bloodType": {
-            "type": "string"
+            "type": "string",
+            "description": "Obrigatório para pacientes."
           },
           "hasAllergies": {
-            "type": "string"
+            "type": "string",
+            "description": "Obrigatório para pacientes."
           },
           "allergies": {
-            "type": "string"
+            "type": "string",
+            "description": "Obrigatório para pacientes que informam ter alergias conhecidas."
           },
           "healthConditions": {
-            "type": "string"
+            "type": "string",
+            "description": "Obrigatório para pacientes. Informe “Nenhuma” se não houver condições de saúde importantes."
           },
           "emergencyName": {
-            "type": "string"
+            "type": "string",
+            "description": "Obrigatório para pacientes."
           },
           "emergencyPhone": {
-            "type": "string"
+            "type": "string",
+            "description": "Obrigatório para pacientes."
           },
           "emergencyRelationship": {
-            "type": "string"
+            "type": "string",
+            "description": "Obrigatório para pacientes."
+          },
+          "emergencyEmail": {
+            "type": "string",
+            "format": "email"
           },
           "adminSector": {
             "type": "string",

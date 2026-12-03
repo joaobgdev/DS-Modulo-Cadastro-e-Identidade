@@ -76,6 +76,8 @@ model PatientProfile {
   cns                   String?     @unique
   gender                String?
   race                  String?
+  nationality           String?
+  rg                    String?
   bloodType             String?
   hasAllergies          String?
   allergies             String?
@@ -83,6 +85,7 @@ model PatientProfile {
   emergencyName         String?
   emergencyPhone        String?
   emergencyRelationship String?
+  emergencyEmail        String?
   createdAt             DateTime    @default(now())
   updatedAt             DateTime    @updatedAt
   userProfile           UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
