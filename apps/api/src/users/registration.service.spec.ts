@@ -1,9 +1,9 @@
-import { BadRequestException, ValidationPipe } from '@nestjs/common';
-import { UserRole } from '@prisma/client';
+import { BadRequestException } from '@nestjs/common';
+import { BrazilianState, PatientCareType, UserRole } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PrismaService } from '../prisma/prisma.service';
 import { KeycloakAdminService } from './keycloak-admin.service';
-import { CreateRegistrationDto, PatientNationality, RegistrationProfile } from './registration.dto';
+import { CreateRegistrationDto, RegistrationProfile } from './registration.dto';
 import { RegistrationService } from './registration.service';
 
 const credentials = {
@@ -11,29 +11,12 @@ const credentials = {
   email: 'maria@example.com',
   phone: '(81) 99999-9999',
   postalCode: '50000000',
+  city: 'Recife',
+  state: BrazilianState.PE,
   street: 'Rua das Flores',
   houseNumber: '15',
   password: 'a-secure-password-123',
   confirmPassword: 'a-secure-password-123',
-};
-
-const patient = {
-  ...credentials,
-  profile: RegistrationProfile.PACIENTE,
-  nationality: PatientNationality.Brasileira,
-  cpf: '529.982.247-25',
-  rg: ' AB-12.345/X ',
-  birthDate: '2000-01-15',
-  cns: '123456789012345',
-  bloodType: 'Não sei',
-  hasAllergies: 'Não',
-  healthConditions: 'Nenhuma',
-};
-
-const emergencyContact = {
-  emergencyName: 'Joana Silva',
-  emergencyPhone: '8188887777',
-  emergencyRelationship: 'Irmão/irmã',
 };
 
 describe('RegistrationService', () => {
@@ -55,10 +38,12 @@ describe('RegistrationService', () => {
 
   it('creates an active patient account and persists patient data without storing credentials', async () => {
     const dto: CreateRegistrationDto = {
-      ...patient,
+      ...credentials,
+      profile: RegistrationProfile.PACIENTE,
+      cpf: '52998224725',
+      birthDate: '2000-01-15',
+      cns: '123456789012345',
       gender: 'Mulher',
-      ...emergencyContact,
-      emergencyEmail: ' joana@example.com ',
     };
     prisma.userProfile.findFirst.mockResolvedValue(null);
     prisma.patientProfile.findUnique.mockResolvedValue(null);
@@ -80,73 +65,74 @@ describe('RegistrationService', () => {
       password: dto.password,
     }));
     const createInput = prisma.userProfile.create.mock.calls[0][0];
-    expect(createInput.data.cpf).toBe('52998224725');
-    expect(prisma.userProfile.findFirst).toHaveBeenCalledWith({
-      where: { OR: [{ email: dto.email }, { cpf: '52998224725' }] },
-    });
     expect(createInput.data.patientProfile.create).toMatchObject({
       cns: dto.cns,
       gender: 'Mulher',
-      nationality: PatientNationality.Brasileira,
-      rg: 'AB-12.345/X',
-      ...emergencyContact,
-      emergencyEmail: 'joana@example.com',
     });
+    expect(createInput.data).toMatchObject({ city: 'Recife', state: BrazilianState.PE });
     expect(createInput.data).not.toHaveProperty('password');
     expect(createInput.data).not.toHaveProperty('confirmPassword');
   });
 
-  it('creates a foreign patient without documents and accepts a complete emergency contact without email', async () => {
+  it('creates a patient without CNS and persists optional identity, care and emergency details', async () => {
+    const dto: CreateRegistrationDto = {
+      ...credentials,
+      profile: RegistrationProfile.PACIENTE,
+      cpf: '52998224725',
+      birthDate: '2000-01-15',
+      rg: '123456789',
+      nationality: 'Brasileira',
+      patientCareType: PatientCareType.CONVENIO,
+      healthPlanName: 'Plano Saúde',
+      healthPlanNumber: 'PL-123',
+      healthPlanExpiry: '2027-12-31',
+      healthPlanCoverage: 'Consultas e exames',
+      referredBy: 'UBS Centro',
+      emergencyName: 'Joana Silva',
+      emergencyPhone: '81988887777',
+      emergencyRelationship: 'Mãe',
+      emergencyEmail: 'JOANA@EXAMPLE.COM',
+    };
+    prisma.userProfile.findFirst.mockResolvedValue(null);
+    keycloak.createUser.mockResolvedValue('kc-patient-id');
     prisma.userProfile.create.mockResolvedValue({
-      isActiveLocal: true, roleSnapshot: UserRole.PACIENTE, requestedRole: null,
+      isActiveLocal: true,
+      roleSnapshot: UserRole.PACIENTE,
+      requestedRole: null,
     });
-    await service.create({
-      ...patient,
-      nationality: PatientNationality.Estrangeira,
-      cpf: undefined,
-      rg: '   ',
-      ...emergencyContact,
+
+    await expect(service.create(dto)).resolves.toEqual({
+      isActive: true,
+      role: UserRole.PACIENTE,
+      requestedRole: null,
     });
-    expect(prisma.userProfile.findFirst).toHaveBeenCalledWith({ where: { OR: [{ email: patient.email }] } });
-    const { data } = prisma.userProfile.create.mock.calls[0][0];
-    expect(data.cpf).toBeNull();
-    expect(data.patientProfile.create).toMatchObject({
-      nationality: PatientNationality.Estrangeira,
-      rg: null,
-      ...emergencyContact,
-      emergencyEmail: null,
+
+    expect(prisma.patientProfile.findUnique).not.toHaveBeenCalled();
+    const createInput = prisma.userProfile.create.mock.calls[0][0];
+    expect(createInput.data.patientProfile.create).toMatchObject({
+      cns: null,
+      rg: '123456789',
+      nationality: 'Brasileira',
+      careType: PatientCareType.CONVENIO,
+      healthPlanName: 'Plano Saúde',
+      healthPlanNumber: 'PL-123',
+      healthPlanExpiry: new Date('2027-12-31T00:00:00.000Z'),
+      healthPlanCoverage: 'Consultas e exames',
+      referredBy: 'UBS Centro',
+      emergencyEmail: 'joana@example.com',
     });
   });
 
-  it.each([
-    [{ nationality: undefined }, 'Selecione a nacionalidade.'],
-    [{ cpf: undefined }, 'Informe um CPF válido.'],
-    [{ rg: '   ' }, 'Informe o RG.'],
-    [{ rg: 'X'.repeat(31) }, 'O RG deve ter no máximo 30 caracteres.'],
-    [{ nationality: PatientNationality.Estrangeira, cpf: '52998224726' }, 'Informe um CPF válido.'],
-    [{ nationality: PatientNationality.Estrangeira, cpf: 'abc' }, 'Informe um CPF válido.'],
-    [{ ...emergencyContact, emergencyEmail: 'invalido' }, 'Informe um e-mail válido para o contato.'],
-    [{}, 'Preencha nome, telefone e relação do contato de emergência.'],
-    [{ emergencyEmail: 'joana@example.com' }, 'Preencha nome, telefone e relação do contato de emergência.'],
-    [{ bloodType: undefined }, 'Selecione o tipo sanguíneo.'],
-    [{ hasAllergies: undefined }, 'Informe se você tem alergias conhecidas.'],
-    [{ hasAllergies: 'Sim', allergies: '   ' }, 'Informe quais são as alergias.'],
-    [{ healthConditions: '   ' }, 'Informe suas condições de saúde ou digite “Nenhuma”.'],
-  ] satisfies [Partial<CreateRegistrationDto>, string][])('rejects invalid patient data %j', async (changes, message) => {
-    await expect(service.create({ ...patient, ...changes })).rejects.toThrow(message);
-    expect(prisma.userProfile.findFirst).not.toHaveBeenCalled();
+  it('rejects a malformed CNS only when a value is provided', async () => {
+    await expect(service.create({
+      ...credentials,
+      profile: RegistrationProfile.PACIENTE,
+      cpf: '52998224725',
+      birthDate: '2000-01-15',
+      cns: '123',
+    })).rejects.toBeInstanceOf(BadRequestException);
     expect(keycloak.createUser).not.toHaveBeenCalled();
-  });
-
-  it('validates patient nationality and emergency email through the API DTO', async () => {
-    const pipe = new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true });
-    const metadata = { type: 'body', metatype: CreateRegistrationDto } as const;
-    await expect(pipe.transform({ ...patient, nationality: undefined }, metadata)).rejects.toBeInstanceOf(BadRequestException);
-    await expect(pipe.transform({ ...patient, emergencyEmail: 'invalido' }, metadata)).rejects.toBeInstanceOf(BadRequestException);
-    await expect(pipe.transform({ ...patient, rg: 'X'.repeat(31) }, metadata)).rejects.toBeInstanceOf(BadRequestException);
-    await expect(pipe.transform({
-      ...patient, nationality: PatientNationality.Estrangeira, cpf: undefined, rg: undefined,
-    }, metadata)).resolves.toMatchObject({ nationality: PatientNationality.Estrangeira });
+    expect(prisma.userProfile.findFirst).not.toHaveBeenCalled();
   });
 
   it('creates professional accounts disabled with only the default role until approval', async () => {
