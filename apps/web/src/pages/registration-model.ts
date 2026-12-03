@@ -122,6 +122,22 @@ export function formatPhone(value: string) {
   return `(${number.slice(0, 2)}) ${number.slice(2, split)}${suffix ? `-${suffix}` : ''}`;
 }
 
+export function formatBrazilianDate(value: string) {
+  const isoDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (isoDate) return `${isoDate[3]}/${isoDate[2]}/${isoDate[1]}`;
+
+  const date = digits(value).slice(0, 8);
+  if (date.length <= 2) return date;
+  if (date.length <= 4) return `${date.slice(0, 2)}/${date.slice(2)}`;
+  return `${date.slice(0, 2)}/${date.slice(2, 4)}/${date.slice(4)}`;
+}
+
+export function toIsoDate(value: string) {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
+  if (!match) throw new RangeError('Data de nascimento inválida.');
+  return `${match[3]}-${match[2]}-${match[1]}`;
+}
+
 export function formatCns(value: string) {
   const number = digits(value).slice(0, 15);
   return [number.slice(0, 3), number.slice(3, 7), number.slice(7, 11), number.slice(11)]
@@ -149,18 +165,27 @@ function isValidCnpj(value: string) {
   return cnpj.endsWith(`${first}${second}`);
 }
 
+function isValidBrazilianDate(value: string) {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
+  if (!match) return false;
+
+  const [, day, month, year] = match;
+  const isoDate = `${year}-${month}-${day}`;
+  const date = new Date(`${isoDate}T00:00:00`);
+  const normalizedDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  return !Number.isNaN(date.getTime()) && date <= new Date() && normalizedDate === isoDate;
+}
+
 export const basicDataSchema = z.object({
   name: z.string().trim().min(2, 'Informe o nome completo.').max(120, 'Use no máximo 120 caracteres.'),
   cpf: z.string().trim().min(1, 'Informe o CPF.').refine(
     value => /^(\d{11}|\d{3}\.\d{3}\.\d{3}-\d{2})$/.test(value),
     'Informe um CPF com 11 dígitos (000.000.000-00).',
   ),
-  birthDate: z.string().min(1, 'Informe a data de nascimento.').refine(value => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-    const date = new Date(`${value}T00:00:00`);
-    return !Number.isNaN(date.getTime()) && date <= new Date()
-      && `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}` === value;
-  }, 'Informe uma data válida que não esteja no futuro.'),
+  birthDate: z.string().min(1, 'Informe a data de nascimento.').refine(
+    isValidBrazilianDate,
+    'Informe uma data válida no formato DD/MM/AAAA que não esteja no futuro.',
+  ),
   phone: z.string().trim().min(1, 'Informe o telefone.').refine(
     isPhone,
     'Informe um telefone com DDD e 10 ou 11 dígitos.',

@@ -16,13 +16,13 @@ pnpm db:seed
 
 Toda alteração em `apps/api/prisma/schema.prisma` deve possuir uma migration versionada em `apps/api/prisma/migrations/`. A CI executa `pnpm db:check` contra um PostgreSQL temporário e falha quando o schema e o histórico de migrations divergem.
 
-Para executar a mesma validação localmente, informe um banco temporário e exclusivo, com nome terminado em `_shadow`:
+Para executar a mesma validação localmente, configure `SHADOW_DATABASE_URL` em `.env` (ou no ambiente do processo) para um banco temporário e exclusivo, com nome terminado em `_shadow`. O exemplo aponta para `appstart_shadow`; crie esse banco no PostgreSQL local antes da validação:
 
 ```bash
-SHADOW_DATABASE_URL="postgresql://usuario:senha@localhost:5432/appstart_shadow" pnpm db:check
+pnpm db:check
 ```
 
-O banco de shadow é descartável e jamais deve conter dados reais.
+O script lê `.env` automaticamente, sem sobrescrever variáveis já definidas no ambiente. O banco de shadow é descartável e jamais deve conter dados reais.
 
 ## Deploy em produção
 
