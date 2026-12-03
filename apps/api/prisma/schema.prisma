@@ -2,6 +2,7 @@ generator client {
   provider      = "prisma-client-js"
   binaryTargets = ["native", "linux-musl-openssl-3.0.x", "linux-musl-arm64-openssl-3.0.x"]
 }
+
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
@@ -41,6 +42,44 @@ enum ClinicFacilityType {
   OUTRO
 }
 
+enum PatientCareType {
+  PARTICULAR
+  PUBLICO_MUNICIPAL
+  PUBLICO_ESTADUAL
+  PUBLICO_FEDERAL
+  CONVENIO
+}
+
+enum BrazilianState {
+  AC
+  AL
+  AP
+  AM
+  BA
+  CE
+  DF
+  ES
+  GO
+  MA
+  MT
+  MS
+  MG
+  PA
+  PB
+  PR
+  PE
+  PI
+  RJ
+  RN
+  RS
+  RO
+  RR
+  SC
+  SP
+  SE
+  TO
+}
+
 model UserProfile {
   id                        String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   keycloakUserId            String                     @unique
@@ -54,6 +93,8 @@ model UserProfile {
   street                    String?
   houseNumber               String?
   addressComplement         String?
+  city                      String?
+  state                     BrazilianState?
   socialName                String?
   roleSnapshot              UserRole                   @default(USER)
   requestedRole             UserRole?
@@ -71,9 +112,9 @@ model UserProfile {
 }
 
 model PatientProfile {
-  id                    String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userProfileId         String      @unique @db.Uuid
-  cns                   String?     @unique
+  id                    String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userProfileId         String           @unique @db.Uuid
+  cns                   String?          @unique
   gender                String?
   race                  String?
   nationality           String?
@@ -86,9 +127,15 @@ model PatientProfile {
   emergencyPhone        String?
   emergencyRelationship String?
   emergencyEmail        String?
-  createdAt             DateTime    @default(now())
-  updatedAt             DateTime    @updatedAt
-  userProfile           UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+  careType              PatientCareType?
+  healthPlanName        String?
+  healthPlanNumber      String?
+  healthPlanExpiry      DateTime?        @db.Date
+  healthPlanCoverage    String?
+  referredBy            String?
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+  userProfile           UserProfile      @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
 
   @@map("patient_profiles")
 }

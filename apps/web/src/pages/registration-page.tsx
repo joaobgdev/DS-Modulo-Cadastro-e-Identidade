@@ -12,6 +12,7 @@ import {
   administrativeSectors,
   administrativeShifts,
   administrativeSpecificFields,
+  brazilianStates,
   clinicFacilityTypes,
   clinicSpecificFields,
   healthSpecificFields,
@@ -20,7 +21,6 @@ import {
   bloodTypes,
   emergencyFields,
   emergencyRelationships,
-  nationalityOptions,
   emptyBasicData,
   formatCep,
   formatCns,
@@ -28,6 +28,8 @@ import {
   formatCpf,
   formatPhone,
   genderOptions,
+  patientCareTypeLabels,
+  patientCareTypes,
   raceOptions,
   registrationProfiles,
   registrationSchema,
@@ -54,21 +56,33 @@ const fields = {
   street: { label: 'Rua', autoComplete: 'address-line1' },
   houseNumber: { label: 'Número', placeholder: 'Ex.: 10 ou S/N' },
   complement: { label: 'Complemento', placeholder: 'Ex.: apartamento 20', autoComplete: 'address-line2' },
-  cns: { label: 'Cartão SUS (CNS)', placeholder: '000 0000 0000 0000', inputMode: 'numeric' },
+  city: { label: 'Cidade', placeholder: 'Ex.: Recife', autoComplete: 'address-level2' },
+  state: { label: 'Estado', options: brazilianStates.map(state => ({ value: state.value, label: `${state.value} - ${state.label}` })) },
+  cns: { label: 'Cartão SUS (CNS)', placeholder: '000 0000 0000 0000', inputMode: 'numeric', optional: true },
   address: { label: 'Endereço completo', placeholder: 'Rua, número, bairro, cidade', autoComplete: 'street-address' },
   socialName: { label: 'Nome social' },
+  nationality: { label: 'Nacionalidade', placeholder: 'Ex.: Brasileira', optional: true },
+  rg: { label: 'RG', placeholder: 'Número do documento', optional: true },
   gender: { label: 'Identidade de gênero', options: genderOptions, optional: true },
   race: { label: 'Raça/cor', options: raceOptions, optional: true },
-  nationality: { label: 'Nacionalidade', options: nationalityOptions },
-  rg: { label: 'RG', maxLength: 30 },
-  bloodType: { label: 'Tipo sanguíneo', options: bloodTypes },
-  hasAllergies: { label: 'Você tem alergias conhecidas?', options: allergyOptions },
-  allergies: { label: 'Quais são as alergias?', multiline: true },
-  healthConditions: { label: 'Condições de saúde importantes', multiline: true, placeholder: 'Ex.: hipertensão, diabetes. Se não houver, digite “Nenhuma”.' },
+  bloodType: { label: 'Tipo sanguíneo', options: bloodTypes, optional: true },
+  hasAllergies: { label: 'Você tem alergias conhecidas?', options: allergyOptions, optional: true },
+  allergies: { label: 'Quais são as alergias?', optional: true, multiline: true },
+  healthConditions: { label: 'Condições de saúde importantes', optional: true, multiline: true, placeholder: 'Ex.: hipertensão, diabetes ou outra condição importante.' },
   emergencyName: { label: 'Nome e sobrenome do contato' },
   emergencyPhone: { label: 'Telefone do contato', type: 'tel', placeholder: '(81) 90000-0000' },
   emergencyRelationship: { label: 'Relação com o paciente', options: emergencyRelationships },
   emergencyEmail: { label: 'E-mail do contato', type: 'email', optional: true },
+  patientCareType: {
+    label: 'Modalidade de atendimento',
+    options: patientCareTypes.map(value => ({ value, label: patientCareTypeLabels[value] })),
+    optional: true,
+  },
+  healthPlanName: { label: 'Nome do convênio / plano', optional: true },
+  healthPlanNumber: { label: 'Número do convênio', optional: true },
+  healthPlanExpiry: { label: 'Validade do convênio', type: 'date', optional: true },
+  healthPlanCoverage: { label: 'Cobertura do convênio', optional: true, multiline: true },
+  referredBy: { label: 'Encaminhado por', optional: true },
   adminSector: { label: 'Setor de atuação', options: administrativeSectors },
   adminRoleTitle: { label: 'Cargo / Função', placeholder: 'Ex.: Assistente Administrativo' },
   adminRegistration: { label: 'Matrícula institucional', placeholder: 'Ex.: ADM-0101', optional: true },
@@ -90,27 +104,28 @@ const fields = {
 } as const;
 
 const patientSections = [
-  { id: 'personal', title: 'Dados pessoais', fields: ['name', 'socialName', 'birthDate', 'gender', 'race', 'nationality', 'cpf', 'rg', 'cns'] },
+  { id: 'personal', title: 'Dados pessoais', fields: ['name', 'socialName', 'birthDate', 'nationality', 'gender', 'race', 'cpf', 'rg', 'cns'] },
   { id: 'contact', title: 'Formas de contato', fields: ['email', 'phone'] },
-  { id: 'address', title: 'Endereço', fields: ['cep', 'street', 'houseNumber', 'complement'] },
+  { id: 'address', title: 'Endereço', fields: ['cep', 'street', 'houseNumber', 'complement', 'city', 'state'] },
 ] as const;
 const teamSections = [
   { id: 'personal', title: 'Dados pessoais', fields: ['name', 'socialName', 'birthDate', 'gender', 'race', 'cpf'] },
   { id: 'contact', title: 'Formas de contato', fields: ['email', 'phone'] },
-  { id: 'address', title: 'Endereço', fields: ['cep', 'street', 'houseNumber', 'complement'] },
+  { id: 'address', title: 'Endereço', fields: ['cep', 'street', 'houseNumber', 'complement', 'city', 'state'] },
 ] as const;
 const clinicSections = [
   { id: 'personal', title: 'Dados pessoais', fields: ['name'] },
   { id: 'contact', title: 'Formas de contato', fields: ['email', 'phone'] },
-  { id: 'address', title: 'Endereço', fields: ['cep', 'street', 'houseNumber', 'complement'] },
+  { id: 'address', title: 'Endereço', fields: ['cep', 'street', 'houseNumber', 'complement', 'city', 'state'] },
 ] as const;
 const specificSections = [
   { id: 'health', title: 'Informações de saúde', fields: ['bloodType', 'hasAllergies', 'allergies', 'healthConditions'] },
+  { id: 'care', title: 'Atendimento e convênio', fields: ['patientCareType', 'healthPlanName', 'healthPlanNumber', 'healthPlanExpiry', 'healthPlanCoverage', 'referredBy'] },
   { id: 'emergency', title: 'Contato de emergência', fields: emergencyFields },
 ] as const;
 const patientBasicFields = [...patientSections.flatMap(section => [...section.fields]), 'usesSocialName'] as const;
-const teamBasicFields = ['name', 'socialName', 'birthDate', 'gender', 'race', 'cpf', 'usesSocialName', 'email', 'phone', 'cep', 'street', 'houseNumber', 'complement'] as const;
-const clinicBasicFields = ['name', 'email', 'phone', 'cep', 'street', 'houseNumber', 'complement'] as const;
+const teamBasicFields = ['name', 'socialName', 'birthDate', 'gender', 'race', 'cpf', 'usesSocialName', 'email', 'phone', 'cep', 'street', 'houseNumber', 'complement', 'city', 'state'] as const;
+const clinicBasicFields = ['name', 'email', 'phone', 'cep', 'street', 'houseNumber', 'complement', 'city', 'state'] as const;
 const fieldClassName = 'h-12 rounded-[1.25rem] border-line-strong bg-surface text-base';
 const sectionClassName = 'mb-7 border-b border-line pb-7 last:mb-0 last:border-b-0 last:pb-0';
 const patientFormatters: Partial<Record<keyof BasicData, (value: string) => string>> = {
@@ -138,17 +153,17 @@ export function RegistrationPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const { register, handleSubmit, trigger, watch, getValues, setValue, reset, clearErrors, formState: { errors } } = useForm<BasicData>({
+  const { register, handleSubmit, trigger, watch, getValues, setValue, reset, formState: { errors } } = useForm<BasicData>({
     resolver: zodResolver(registrationSchema(profile)), defaultValues: emptyBasicData, mode: 'onTouched',
   });
   const usesSocialName = watch('usesSocialName');
   const cep = watch('cep');
   const hasAllergies = watch('hasAllergies');
-  const nationality = watch('nationality');
+  const hasEmergencyContact = watch(emergencyFields).some(value => value.trim());
   const isPatient = profile === 'patient';
   const isAdministrative = profile === 'administrative';
   const isClinic = profile === 'clinic';
-  const { message: cepMessage, markStreetEdited } = usePatientAddress(profile ? cep : '', getValues, setValue);
+  const { message: cepMessage, markStreetEdited, markCityEdited, markStateEdited } = usePatientAddress(profile ? cep : '', getValues, setValue);
   const currentProfile = registrationProfiles.find(item => item.id === profile);
   const basicSections = isPatient ? patientSections : isClinic ? clinicSections : teamSections;
 
@@ -238,6 +253,8 @@ export function RegistrationPage() {
         street: formData.street.trim(),
         houseNumber: formData.houseNumber.trim(),
         addressComplement: formData.complement.trim() || undefined,
+        city: formData.city.trim(),
+        state: formData.state as CreateRegistrationDto['state'],
         password: formData.password,
         confirmPassword: formData.confirmPassword,
         ...(isClinic ? {
@@ -247,23 +264,31 @@ export function RegistrationPage() {
           clinicFacilityType: formData.clinicFacilityType as CreateRegistrationDto['clinicFacilityType'],
           clinicSpecialties: formData.clinicSpecialties.trim() || undefined,
         } : {
-          cpf: formData.cpf.replace(/\D/g, '') || undefined,
+          cpf: formData.cpf.replace(/\D/g, ''),
           birthDate: formData.birthDate,
           socialName: formData.usesSocialName === 'yes' ? formData.socialName.trim() || undefined : undefined,
           ...(isPatient ? {
-            nationality: formData.nationality as CreateRegistrationDto['nationality'],
+            cns: formData.cns.replace(/\D/g, '') || undefined,
+            nationality: formData.nationality.trim() || undefined,
             rg: formData.rg.trim() || undefined,
-            cns: formData.cns.replace(/\D/g, ''),
             gender: formData.gender || undefined,
             race: formData.race || undefined,
             bloodType: formData.bloodType || undefined,
             hasAllergies: formData.hasAllergies || undefined,
-            allergies: formData.hasAllergies === 'Sim' ? formData.allergies.trim() : undefined,
+            allergies: formData.allergies.trim() || undefined,
             healthConditions: formData.healthConditions.trim() || undefined,
             emergencyName: formData.emergencyName.trim() || undefined,
             emergencyPhone: formData.emergencyPhone.replace(/\D/g, '') || undefined,
             emergencyRelationship: formData.emergencyRelationship || undefined,
-            emergencyEmail: formData.emergencyEmail.trim() || undefined,
+            emergencyEmail: formData.emergencyEmail.trim().toLowerCase() || undefined,
+            patientCareType: formData.patientCareType
+              ? formData.patientCareType as CreateRegistrationDto['patientCareType']
+              : undefined,
+            healthPlanName: formData.healthPlanName.trim() || undefined,
+            healthPlanNumber: formData.healthPlanNumber.trim() || undefined,
+            healthPlanExpiry: formData.healthPlanExpiry || undefined,
+            healthPlanCoverage: formData.healthPlanCoverage.trim() || undefined,
+            referredBy: formData.referredBy.trim() || undefined,
           } : {}),
           ...(isAdministrative ? {
             adminSector: formData.adminSector as CreateRegistrationDto['adminSector'],
@@ -313,22 +338,16 @@ export function RegistrationPage() {
     }
   }
 
-  function renderField(name: keyof typeof fields) {
+  function renderField(name: keyof typeof fields, inEmergencySection = false) {
     const field = name === 'name' && isPatient
       ? { ...fields.name, label: 'Nome completo', placeholder: 'Como aparece no documento' }
       : name === 'name' && isClinic
         ? { ...fields.name, label: 'Razão social', placeholder: 'Nome empresarial registrado no CNPJ' }
         : fields[name];
-    const optional = name === 'complement' || 'optional' in field
-      || (isPatient && (name === 'cpf' || name === 'rg') && nationality !== 'Brasileira');
-    const required = !optional;
+    const optional = name === 'complement' || 'optional' in field;
+    const required = inEmergencySection && name !== 'emergencyEmail' ? hasEmergencyContact : !optional;
     const label = optional ? `${field.label} (opcional)` : `${field.label}${required ? ' *' : ''}`;
-    const input = register(name, name === 'nationality' ? {
-      onChange: () => {
-        if (!getValues('cpf').trim()) clearErrors('cpf');
-        if (!getValues('rg').trim()) clearErrors('rg');
-      },
-    } : undefined);
+    const input = register(name);
     const format = patientFormatters[name];
     const isCep = name === 'cep';
     const error = errors[name]?.message;
@@ -347,7 +366,10 @@ export function RegistrationPage() {
     return <div key={name} className={`[&>div>label]:text-base ${fullWidth ? 'sm:col-span-2' : ''}`}>
       {('options' in field && !autocomplete) || multiline ? <div className="flex w-full flex-col gap-1.5">
         <label htmlFor={control.id} className="text-base font-medium text-heading">{label}</label>
-        {'options' in field ? <select {...control} className={`${fieldClassName} w-full border px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring`}>
+        {'options' in field ? <select {...control} onChange={event => {
+          if (name === 'state') markStateEdited();
+          void input.onChange(event);
+        }} className={`${fieldClassName} w-full border px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring`}>
           <option value="">Selecione</option>
           {(field.options as readonly SelectOption[]).map(option => {
             const optValue = typeof option === 'string' ? option : option.value;
@@ -360,12 +382,13 @@ export function RegistrationPage() {
         placeholder={'placeholder' in field ? field.placeholder : undefined}
         autoComplete={'autoComplete' in field ? field.autoComplete : undefined}
         inputMode={'inputMode' in field ? field.inputMode : undefined}
-        maxLength={'maxLength' in field ? field.maxLength : undefined}
         list={autocomplete ? `registration-${name}-options` : undefined}
         {...control} label={label} className={fieldClassName}
         onChange={event => {
           if (format) event.target.value = format(event.target.value);
           if (name === 'street') markStreetEdited();
+          if (name === 'city') markCityEdited();
+          if (name === 'state') markStateEdited();
           void input.onChange(event);
         }} />}
       {autocomplete && 'options' in field && <datalist id={`registration-${name}-options`}>
@@ -376,7 +399,7 @@ export function RegistrationPage() {
       </datalist>}
       {error && <p role="alert" id={`error-${name}`} className="mt-1 text-base text-danger-text">{error}</p>}
       {isCep && <>
-        <p id="cep-help" className="mt-1 text-base text-muted">Usamos o ViaCEP para buscar a rua pelo CEP.</p>
+        <p id="cep-help" className="mt-1 text-base text-muted">Usamos o ViaCEP para buscar rua, cidade e estado pelo CEP.</p>
         <p id="cep-result" aria-live="polite" className="text-base text-muted">{cepMessage}</p>
       </>}
     </div>;
@@ -548,7 +571,9 @@ export function RegistrationPage() {
               void advanceToSpecifics();
             }} className="mt-8">
               <div className="rounded-3xl bg-accent-subtle p-5 sm:p-7">
-                <p className="mb-5 text-base text-muted">Campos com <strong>*</strong> são obrigatórios. As informações estão organizadas em dados pessoais, contato e endereço.</p>
+                <p className="mb-5 text-base text-muted">{isPatient
+                  ? <>Para agilizar o cadastro, preencha os campos com <strong>*</strong>. Cartão SUS/CNS e dados complementares são opcionais.</>
+                  : <>Campos com <strong>*</strong> são obrigatórios. As informações estão organizadas em dados pessoais, contato e endereço.</>}</p>
                 {basicSections.map((section, index) => <section key={section.id} aria-labelledby={`basic-${section.id}`} className={sectionClassName}>
                   <h2 id={`basic-${section.id}`} className="mb-4 text-2xl font-semibold text-heading">{index + 1}. {section.title}</h2>
                   <div className="grid gap-5 sm:grid-cols-2">
@@ -566,8 +591,10 @@ export function RegistrationPage() {
               <div className="rounded-3xl bg-accent-subtle p-5 sm:p-7">
                 {specificSections.map((section, index) => <section key={section.id} aria-labelledby={`specific-${section.id}`} className={sectionClassName}>
                   <h2 id={`specific-${section.id}`} className="mb-4 text-2xl font-semibold text-heading">{index + 1}. {section.title}</h2>
+                  {section.id === 'emergency' && <p className="mb-4 text-base text-muted">O contato de emergência é opcional. Se quiser indicar alguém, preencha nome, telefone e relação; o e-mail é opcional.</p>}
+                  {section.id === 'care' && <p className="mb-4 text-base text-muted">Informe modalidade, convênio ou encaminhamento se essas informações estiverem disponíveis. Esta seção é opcional.</p>}
                   <div className="grid gap-5 sm:grid-cols-2">
-                    {section.fields.filter(showField).map(name => renderField(name))}
+                    {section.fields.filter(showField).map(name => renderField(name, section.id === 'emergency'))}
                   </div>
                 </section>)}
               </div>
