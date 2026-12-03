@@ -16,9 +16,12 @@ export type RegistrationProfile = typeof registrationProfiles[number]['id'];
 
 const digits = (value: string) => value.replace(/\D/g, '');
 const isPhone = (value: string) => /^[\d\s()+-]+$/.test(value) && /^\d{10,11}$/.test(digits(value));
+const isCpf = (value: string) => /^(\d{11}|\d{3}\.\d{3}\.\d{3}-\d{2})$/.test(value);
+const cpfFormatMessage = 'Informe um CPF com 11 dígitos (000.000.000-00).';
 
 export const genderOptions = ['Mulher', 'Homem', 'Pessoa não binária', 'Outra identidade de gênero', 'Prefiro não informar'] as const;
 export const raceOptions = ['Branca', 'Preta', 'Parda', 'Amarela', 'Indígena', 'Prefiro não informar'] as const;
+export const nationalityOptions = ['Brasileira', 'Estrangeira'] as const;
 export const bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Não sei'] as const;
 export const allergyOptions = ['Sim', 'Não', 'Não sei'] as const;
 export const emergencyRelationships = [
@@ -52,7 +55,7 @@ export const studentSpecificFields = [
   'studentSupervisor',
   'studentWeeklyHours',
 ] as const;
-export const emergencyFields = ['emergencyName', 'emergencyPhone', 'emergencyRelationship'] as const;
+export const emergencyFields = ['emergencyName', 'emergencyPhone', 'emergencyRelationship', 'emergencyEmail'] as const;
 export const clinicFacilityTypes = [
   { value: 'CLINICA_MEDICA', label: 'Clínica médica' },
   { value: 'CLINICA_ODONTOLOGICA', label: 'Clínica odontológica' },
@@ -113,8 +116,8 @@ function isValidCnpj(value: string) {
 export const basicDataSchema = z.object({
   name: z.string().trim().min(2, 'Informe o nome completo.').max(120, 'Use no máximo 120 caracteres.'),
   cpf: z.string().trim().min(1, 'Informe o CPF.').refine(
-    value => /^(\d{11}|\d{3}\.\d{3}\.\d{3}-\d{2})$/.test(value),
-    'Informe um CPF com 11 dígitos (000.000.000-00).',
+    isCpf,
+    cpfFormatMessage,
   ),
   birthDate: z.string().min(1, 'Informe a data de nascimento.').refine(value => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -143,6 +146,8 @@ const teamDataSchema = basicDataSchema.extend({
   cns: z.string(),
   gender: z.string(),
   race: z.string(),
+  nationality: z.string(),
+  rg: z.string(),
   bloodType: z.string(),
   hasAllergies: z.string(),
   allergies: z.string(),
@@ -150,6 +155,7 @@ const teamDataSchema = basicDataSchema.extend({
   emergencyName: z.string(),
   emergencyPhone: z.string(),
   emergencyRelationship: z.string(),
+  emergencyEmail: z.string(),
   adminSector: z.string(),
   adminRoleTitle: z.string(),
   adminRegistration: z.string(),
@@ -228,21 +234,34 @@ const optionalChoice = (options: readonly [string, ...string[]]) =>
 
 const patientDataSchema = teamDataSchema.extend({
   address: z.string(),
+  nationality: z.enum(nationalityOptions, { message: 'Selecione a nacionalidade.' }),
+  cpf: z.string().trim().refine(value => !value || isCpf(value), cpfFormatMessage),
+  rg: z.string().trim().max(30, 'Use no máximo 30 caracteres.'),
   cns: z.string().refine(
     value => /^\d{15}$/.test(value.replace(/ /g, '')),
     'Informe os 15 dígitos do Cartão SUS.',
   ),
   gender: optionalChoice(genderOptions),
   race: optionalChoice(raceOptions),
-  bloodType: optionalChoice(bloodTypes),
-  hasAllergies: optionalChoice(allergyOptions),
+  bloodType: z.string().refine(value => bloodTypes.some(option => option === value), 'Selecione o tipo sanguíneo.'),
+  hasAllergies: z.string().refine(value => allergyOptions.some(option => option === value), 'Informe se você tem alergias conhecidas.'),
   allergies: z.string().trim(),
-  healthConditions: z.string().trim(),
+  healthConditions: z.string().trim().min(1, 'Informe suas condições de saúde ou digite “Nenhuma”.'),
   emergencyName: z.string().trim(),
   emergencyPhone: z.string().trim(),
   emergencyRelationship: optionalChoice(emergencyRelationships),
+  emergencyEmail: z.string().trim().refine(
+    value => !value || z.email().safeParse(value).success,
+    'Informe um e-mail válido para o contato.',
+  ),
 }).superRefine((data, context) => {
-  if (!emergencyFields.some(field => data[field])) return;
+  if (data.nationality === 'Brasileira') {
+    if (!data.cpf) context.addIssue({ code: 'custom', path: ['cpf'], message: 'Informe o CPF.' });
+    if (!data.rg) context.addIssue({ code: 'custom', path: ['rg'], message: 'Informe o RG.' });
+  }
+  if (data.hasAllergies === 'Sim' && !data.allergies) {
+    context.addIssue({ code: 'custom', path: ['allergies'], message: 'Informe quais são as alergias.' });
+  }
 
   if (data.emergencyName.split(/\s+/).length < 2) {
     context.addIssue({ code: 'custom', path: ['emergencyName'], message: 'Informe o nome e o sobrenome do contato.' });
@@ -281,8 +300,8 @@ export const emptyBasicData: BasicData = {
   name: '', cpf: '', birthDate: '', phone: '', email: '', address: '',
   cep: '', street: '', houseNumber: '', complement: '', password: '', confirmPassword: '', cns: '',
   usesSocialName: '', socialName: '',
-  gender: '', race: '', bloodType: '', hasAllergies: '', allergies: '', healthConditions: '',
-  emergencyName: '', emergencyPhone: '', emergencyRelationship: '',
+  gender: '', race: '', nationality: '', rg: '', bloodType: '', hasAllergies: '', allergies: '', healthConditions: '',
+  emergencyName: '', emergencyPhone: '', emergencyRelationship: '', emergencyEmail: '',
   adminSector: '', adminRoleTitle: '', adminRegistration: '', adminShift: '',
   clinicTradeName: '', clinicCnpj: '', clinicCnes: '', clinicFacilityType: '', clinicSpecialties: '',
   healthCouncil: '', healthCouncilRegistration: '', healthSpecialties: '',
