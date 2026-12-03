@@ -16,14 +16,50 @@ export type RegistrationProfile = typeof registrationProfiles[number]['id'];
 
 const digits = (value: string) => value.replace(/\D/g, '');
 const isPhone = (value: string) => /^[\d\s()+-]+$/.test(value) && /^\d{10,11}$/.test(digits(value));
-const isCpf = (value: string) => /^(\d{11}|\d{3}\.\d{3}\.\d{3}-\d{2})$/.test(value);
-const cpfFormatMessage = 'Informe um CPF com 11 dígitos (000.000.000-00).';
 
 export const genderOptions = ['Mulher', 'Homem', 'Pessoa não binária', 'Outra identidade de gênero', 'Prefiro não informar'] as const;
 export const raceOptions = ['Branca', 'Preta', 'Parda', 'Amarela', 'Indígena', 'Prefiro não informar'] as const;
-export const nationalityOptions = ['Brasileira', 'Estrangeira'] as const;
 export const bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Não sei'] as const;
 export const allergyOptions = ['Sim', 'Não', 'Não sei'] as const;
+export const patientCareTypes = [
+  'PARTICULAR', 'PUBLICO_MUNICIPAL', 'PUBLICO_ESTADUAL', 'PUBLICO_FEDERAL', 'CONVENIO',
+] as const;
+export const patientCareTypeLabels: Record<typeof patientCareTypes[number], string> = {
+  PARTICULAR: 'Particular',
+  PUBLICO_MUNICIPAL: 'Público municipal',
+  PUBLICO_ESTADUAL: 'Público estadual',
+  PUBLICO_FEDERAL: 'Público federal',
+  CONVENIO: 'Convênio',
+};
+export const brazilianStates = [
+  { value: 'AC', label: 'Acre' },
+  { value: 'AL', label: 'Alagoas' },
+  { value: 'AP', label: 'Amapá' },
+  { value: 'AM', label: 'Amazonas' },
+  { value: 'BA', label: 'Bahia' },
+  { value: 'CE', label: 'Ceará' },
+  { value: 'DF', label: 'Distrito Federal' },
+  { value: 'ES', label: 'Espírito Santo' },
+  { value: 'GO', label: 'Goiás' },
+  { value: 'MA', label: 'Maranhão' },
+  { value: 'MT', label: 'Mato Grosso' },
+  { value: 'MS', label: 'Mato Grosso do Sul' },
+  { value: 'MG', label: 'Minas Gerais' },
+  { value: 'PA', label: 'Pará' },
+  { value: 'PB', label: 'Paraíba' },
+  { value: 'PR', label: 'Paraná' },
+  { value: 'PE', label: 'Pernambuco' },
+  { value: 'PI', label: 'Piauí' },
+  { value: 'RJ', label: 'Rio de Janeiro' },
+  { value: 'RN', label: 'Rio Grande do Norte' },
+  { value: 'RS', label: 'Rio Grande do Sul' },
+  { value: 'RO', label: 'Rondônia' },
+  { value: 'RR', label: 'Roraima' },
+  { value: 'SC', label: 'Santa Catarina' },
+  { value: 'SP', label: 'São Paulo' },
+  { value: 'SE', label: 'Sergipe' },
+  { value: 'TO', label: 'Tocantins' },
+] as const;
 export const emergencyRelationships = [
   'Mãe', 'Pai', 'Cônjuge/companheiro(a)', 'Filho(a)', 'Irmão/irmã', 'Responsável legal', 'Amigo(a)', 'Outro',
 ] as const;
@@ -116,8 +152,8 @@ function isValidCnpj(value: string) {
 export const basicDataSchema = z.object({
   name: z.string().trim().min(2, 'Informe o nome completo.').max(120, 'Use no máximo 120 caracteres.'),
   cpf: z.string().trim().min(1, 'Informe o CPF.').refine(
-    isCpf,
-    cpfFormatMessage,
+    value => /^(\d{11}|\d{3}\.\d{3}\.\d{3}-\d{2})$/.test(value),
+    'Informe um CPF com 11 dígitos (000.000.000-00).',
   ),
   birthDate: z.string().min(1, 'Informe a data de nascimento.').refine(value => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -133,6 +169,8 @@ export const basicDataSchema = z.object({
   address: z.string().trim().min(1, 'Informe o endereço completo.').max(300, 'Use no máximo 300 caracteres.'),
   usesSocialName: z.enum(['', 'yes', 'no', 'undisclosed']),
   socialName: z.string().trim().max(120, 'Use no máximo 120 caracteres.'),
+  nationality: z.string().trim().max(80, 'Use no máximo 80 caracteres.'),
+  rg: z.string().trim().max(30, 'Use no máximo 30 caracteres.'),
 });
 
 const teamDataSchema = basicDataSchema.extend({
@@ -141,13 +179,13 @@ const teamDataSchema = basicDataSchema.extend({
   street: z.string().trim().min(1, 'Informe a rua.'),
   houseNumber: z.string().trim().min(1, 'Informe o número ou digite S/N.'),
   complement: z.string().trim(),
+  city: z.string().trim().min(1, 'Informe a cidade.').max(120, 'Use no máximo 120 caracteres.'),
+  state: z.string().trim().regex(/^[A-Z]{2}$/, 'Selecione o estado.'),
   password: z.string().min(12, 'A senha deve ter pelo menos 12 caracteres.').max(128, 'A senha deve ter no máximo 128 caracteres.'),
   confirmPassword: z.string().min(1, 'Confirme sua senha.').max(128, 'A confirmação deve ter no máximo 128 caracteres.'),
   cns: z.string(),
   gender: z.string(),
   race: z.string(),
-  nationality: z.string(),
-  rg: z.string(),
   bloodType: z.string(),
   hasAllergies: z.string(),
   allergies: z.string(),
@@ -156,6 +194,12 @@ const teamDataSchema = basicDataSchema.extend({
   emergencyPhone: z.string(),
   emergencyRelationship: z.string(),
   emergencyEmail: z.string(),
+  patientCareType: z.string(),
+  healthPlanName: z.string(),
+  healthPlanNumber: z.string(),
+  healthPlanExpiry: z.string(),
+  healthPlanCoverage: z.string(),
+  referredBy: z.string(),
   adminSector: z.string(),
   adminRoleTitle: z.string(),
   adminRegistration: z.string(),
@@ -234,34 +278,34 @@ const optionalChoice = (options: readonly [string, ...string[]]) =>
 
 const patientDataSchema = teamDataSchema.extend({
   address: z.string(),
-  nationality: z.enum(nationalityOptions, { message: 'Selecione a nacionalidade.' }),
-  cpf: z.string().trim().refine(value => !value || isCpf(value), cpfFormatMessage),
-  rg: z.string().trim().max(30, 'Use no máximo 30 caracteres.'),
   cns: z.string().refine(
-    value => /^\d{15}$/.test(value.replace(/ /g, '')),
+    value => !value || /^\d{15}$/.test(value.replace(/\D/g, '')),
     'Informe os 15 dígitos do Cartão SUS.',
   ),
   gender: optionalChoice(genderOptions),
   race: optionalChoice(raceOptions),
-  bloodType: z.string().refine(value => bloodTypes.some(option => option === value), 'Selecione o tipo sanguíneo.'),
-  hasAllergies: z.string().refine(value => allergyOptions.some(option => option === value), 'Informe se você tem alergias conhecidas.'),
+  bloodType: optionalChoice(bloodTypes),
+  hasAllergies: optionalChoice(allergyOptions),
   allergies: z.string().trim(),
-  healthConditions: z.string().trim().min(1, 'Informe suas condições de saúde ou digite “Nenhuma”.'),
+  healthConditions: z.string().trim(),
   emergencyName: z.string().trim(),
   emergencyPhone: z.string().trim(),
   emergencyRelationship: optionalChoice(emergencyRelationships),
-  emergencyEmail: z.string().trim().refine(
-    value => !value || z.email().safeParse(value).success,
-    'Informe um e-mail válido para o contato.',
-  ),
+  emergencyEmail: z.string().trim().email('Informe um e-mail válido para o contato.').or(z.literal('')),
+  patientCareType: optionalChoice(patientCareTypes),
+  healthPlanName: z.string().trim().max(120, 'Use no máximo 120 caracteres.'),
+  healthPlanNumber: z.string().trim().max(40, 'Use no máximo 40 caracteres.'),
+  healthPlanExpiry: z.string().refine(value => {
+    if (!value) return true;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(`${value}T00:00:00`);
+    return !Number.isNaN(date.getTime())
+      && `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}` === value;
+  }, 'Informe uma data de validade válida.'),
+  healthPlanCoverage: z.string().trim().max(500, 'Use no máximo 500 caracteres.'),
+  referredBy: z.string().trim().max(160, 'Use no máximo 160 caracteres.'),
 }).superRefine((data, context) => {
-  if (data.nationality === 'Brasileira') {
-    if (!data.cpf) context.addIssue({ code: 'custom', path: ['cpf'], message: 'Informe o CPF.' });
-    if (!data.rg) context.addIssue({ code: 'custom', path: ['rg'], message: 'Informe o RG.' });
-  }
-  if (data.hasAllergies === 'Sim' && !data.allergies) {
-    context.addIssue({ code: 'custom', path: ['allergies'], message: 'Informe quais são as alergias.' });
-  }
+  if (!emergencyFields.some(field => data[field])) return;
 
   if (data.emergencyName.split(/\s+/).length < 2) {
     context.addIssue({ code: 'custom', path: ['emergencyName'], message: 'Informe o nome e o sobrenome do contato.' });
@@ -298,10 +342,12 @@ export const registrationSchema = (profile: RegistrationProfile | null) => {
 export type BasicData = z.infer<typeof teamDataSchema>;
 export const emptyBasicData: BasicData = {
   name: '', cpf: '', birthDate: '', phone: '', email: '', address: '',
-  cep: '', street: '', houseNumber: '', complement: '', password: '', confirmPassword: '', cns: '',
-  usesSocialName: '', socialName: '',
-  gender: '', race: '', nationality: '', rg: '', bloodType: '', hasAllergies: '', allergies: '', healthConditions: '',
+  cep: '', street: '', houseNumber: '', complement: '', city: '', state: '', password: '', confirmPassword: '', cns: '',
+  usesSocialName: '', socialName: '', nationality: '', rg: '',
+  gender: '', race: '', bloodType: '', hasAllergies: '', allergies: '', healthConditions: '',
   emergencyName: '', emergencyPhone: '', emergencyRelationship: '', emergencyEmail: '',
+  patientCareType: '', healthPlanName: '', healthPlanNumber: '', healthPlanExpiry: '',
+  healthPlanCoverage: '', referredBy: '',
   adminSector: '', adminRoleTitle: '', adminRegistration: '', adminShift: '',
   clinicTradeName: '', clinicCnpj: '', clinicCnes: '', clinicFacilityType: '', clinicSpecialties: '',
   healthCouncil: '', healthCouncilRegistration: '', healthSpecialties: '',

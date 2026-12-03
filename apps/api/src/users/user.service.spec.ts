@@ -38,6 +38,8 @@ describe('UserService approval', () => {
       street: null,
       houseNumber: null,
       addressComplement: null,
+      city: null,
+      state: null,
       socialName: null,
       roleSnapshot: UserRole.USER,
       requestedRole: UserRole.SAUDE,

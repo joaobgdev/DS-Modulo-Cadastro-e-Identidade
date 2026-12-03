@@ -1581,19 +1581,6 @@
             "type": "string",
             "example": "12345678901"
           },
-          "nationality": {
-            "type": "string",
-            "enum": [
-              "Brasileira",
-              "Estrangeira"
-            ],
-            "description": "Obrigatória para pacientes."
-          },
-          "rg": {
-            "type": "string",
-            "maxLength": 30,
-            "description": "Obrigatório para pacientes de nacionalidade brasileira."
-          },
           "birthDate": {
             "type": "string",
             "example": "2000-01-15",
@@ -1607,6 +1594,44 @@
           "postalCode": {
             "type": "string",
             "example": "50000-000"
+          },
+          "city": {
+            "type": "string",
+            "example": "Recife",
+            "maxLength": 120
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "AC",
+              "AL",
+              "AP",
+              "AM",
+              "BA",
+              "CE",
+              "DF",
+              "ES",
+              "GO",
+              "MA",
+              "MT",
+              "MS",
+              "MG",
+              "PA",
+              "PB",
+              "PR",
+              "PE",
+              "PI",
+              "RJ",
+              "RN",
+              "RS",
+              "RO",
+              "RR",
+              "SC",
+              "SP",
+              "SE",
+              "TO"
+            ],
+            "example": "PE"
           },
           "street": {
             "type": "string",
@@ -1643,6 +1668,45 @@
             "type": "string",
             "maxLength": 15
           },
+          "rg": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "nationality": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "patientCareType": {
+            "type": "string",
+            "enum": [
+              "PARTICULAR",
+              "PUBLICO_MUNICIPAL",
+              "PUBLICO_ESTADUAL",
+              "PUBLICO_FEDERAL",
+              "CONVENIO"
+            ]
+          },
+          "healthPlanName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "healthPlanNumber": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "healthPlanExpiry": {
+            "type": "string",
+            "example": "2027-12-31",
+            "format": "date"
+          },
+          "healthPlanCoverage": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "referredBy": {
+            "type": "string",
+            "maxLength": 160
+          },
           "gender": {
             "type": "string"
           },
@@ -1650,36 +1714,29 @@
             "type": "string"
           },
           "bloodType": {
-            "type": "string",
-            "description": "Obrigatório para pacientes."
+            "type": "string"
           },
           "hasAllergies": {
-            "type": "string",
-            "description": "Obrigatório para pacientes."
+            "type": "string"
           },
           "allergies": {
-            "type": "string",
-            "description": "Obrigatório para pacientes que informam ter alergias conhecidas."
+            "type": "string"
           },
           "healthConditions": {
-            "type": "string",
-            "description": "Obrigatório para pacientes. Informe “Nenhuma” se não houver condições de saúde importantes."
+            "type": "string"
           },
           "emergencyName": {
-            "type": "string",
-            "description": "Obrigatório para pacientes."
+            "type": "string"
           },
           "emergencyPhone": {
-            "type": "string",
-            "description": "Obrigatório para pacientes."
+            "type": "string"
           },
           "emergencyRelationship": {
-            "type": "string",
-            "description": "Obrigatório para pacientes."
+            "type": "string"
           },
           "emergencyEmail": {
             "type": "string",
-            "format": "email"
+            "maxLength": 254
           },
           "adminSector": {
             "type": "string",
@@ -1790,6 +1847,8 @@
           "email",
           "phone",
           "postalCode",
+          "city",
+          "state",
           "street",
           "houseNumber",
           "password",
