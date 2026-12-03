@@ -230,6 +230,8 @@ erDiagram
 | `POST` | `/api/v1/users/administrative` | Sessão + CSRF | `ADMIN` ou `CLINICA` | Registra profissional administrativo para aprovação |
 | `GET` | `/api/v1/users/administrative` | Sessão | `ADMIN` ou `CLINICA` | Lista profissionais administrativos |
 | `GET` | `/api/v1/users/administrative/:id` | Sessão | `ADMIN`, `CLINICA` ou `ADMINISTRATIVO` | Detalha perfil administrativo |
+| `GET` | `/api/v1/users/students` | Sessão | `ADMIN` | Lista estudantes e estagiários |
+| `GET` | `/api/v1/users/students/:id` | Sessão | `ADMIN` ou `ESTUDANTE` | Consulta cadastro de estudante ou estagiário |
 | `POST` | `/api/v1/users/clinics` | Sessão + CSRF | `ADMIN` | Registra clínica para aprovação |
 | `GET` | `/api/v1/tasks` | Sessão | `USER` | Lista tarefas com paginação, busca e filtros |
 | `POST` | `/api/v1/tasks` | Sessão + CSRF | `USER` | Cria nova tarefa com ownership |

@@ -10,7 +10,7 @@ async function bootstrap(): Promise<void> {
   const config = app.get<AuthConfig>(AUTH_CONFIG);
 
   app.setGlobalPrefix('api/v1', {
-    exclude: ['health', 'health/(.*)'],
+    exclude: ['health', 'health/{*path}'],
   });
 
   app.useGlobalPipes(

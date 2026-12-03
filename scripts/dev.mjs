@@ -5,6 +5,18 @@ import { checkPortAvailable } from './lib/ports.mjs';
 
 const children = [];
 
+function spawnPnpm(args, env) {
+  if (process.platform === 'win32') {
+    return spawn(
+      process.env.ComSpec || 'cmd.exe',
+      ['/d', '/s', '/c', `pnpm ${args.join(' ')}`],
+      { stdio: 'inherit', env },
+    );
+  }
+
+  return spawn('pnpm', args, { stdio: 'inherit', env });
+}
+
 function stopChildren() {
   for (const child of children) {
     if (!child.killed) {
@@ -21,8 +33,8 @@ try {
   await checkPortAvailable(Number(env.WEB_PORT), 'frontend');
 
   const childEnv = { ...env, ...process.env };
-  const api = spawn('pnpm', ['run', 'api:dev'], { stdio: 'inherit', env: childEnv, shell: true });
-  const web = spawn('pnpm', ['run', 'web:dev'], { stdio: 'inherit', env: childEnv, shell: true });
+  const api = spawnPnpm(['run', 'api:dev'], childEnv);
+  const web = spawnPnpm(['run', 'web:dev'], childEnv);
   children.push(api, web);
 
   for (const child of children) {
