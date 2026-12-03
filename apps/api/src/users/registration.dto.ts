@@ -15,6 +15,7 @@ import {
   IsString,
   MaxLength,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 import { studentPeriods, type StudentPeriod } from './student.constants';
 
@@ -24,6 +25,11 @@ export enum RegistrationProfile {
   ADMINISTRATIVO = 'ADMINISTRATIVO',
   SAUDE = 'SAUDE',
   ESTUDANTE = 'ESTUDANTE',
+}
+
+export enum PatientNationality {
+  Brasileira = 'Brasileira',
+  Estrangeira = 'Estrangeira',
 }
 
 export class CreateRegistrationDto {
@@ -48,9 +54,24 @@ export class CreateRegistrationDto {
 
   @ApiPropertyOptional({ example: '12345678901' })
   @IsOptional()
-  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.replace(/\D/g, '') : value))
+  @Transform(({ value, obj }: { value: unknown; obj: CreateRegistrationDto }) => {
+    if (typeof value !== 'string') return value;
+    return obj.profile === RegistrationProfile.PACIENTE ? value.trim() : value.replace(/\D/g, '');
+  })
   @IsString()
   cpf?: string;
+
+  @ApiPropertyOptional({ enum: PatientNationality, description: 'Obrigatória para pacientes.' })
+  @ValidateIf((dto: CreateRegistrationDto) => dto.profile === RegistrationProfile.PACIENTE || dto.nationality !== undefined)
+  @IsEnum(PatientNationality)
+  nationality?: PatientNationality;
+
+  @ApiPropertyOptional({ maxLength: 30, description: 'Obrigatório para pacientes de nacionalidade brasileira.' })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MaxLength(30)
+  rg?: string;
 
   @ApiPropertyOptional({ example: '2000-01-15', format: 'date' })
   @IsOptional()
@@ -133,47 +154,53 @@ export class CreateRegistrationDto {
   @MaxLength(60)
   race?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ description: 'Obrigatório para pacientes.' })
   @IsOptional()
   @IsString()
   @MaxLength(20)
   bloodType?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ description: 'Obrigatório para pacientes.' })
   @IsOptional()
   @IsString()
   @MaxLength(10)
   hasAllergies?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ description: 'Obrigatório para pacientes que informam ter alergias conhecidas.' })
   @IsOptional()
   @IsString()
   @MaxLength(500)
   allergies?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ description: 'Obrigatório para pacientes. Informe “Nenhuma” se não houver condições de saúde importantes.' })
   @IsOptional()
   @IsString()
   @MaxLength(500)
   healthConditions?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ description: 'Obrigatório para pacientes.' })
   @IsOptional()
   @IsString()
   @MaxLength(120)
   emergencyName?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ description: 'Obrigatório para pacientes.' })
   @IsOptional()
   @IsString()
   @MaxLength(20)
   emergencyPhone?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ description: 'Obrigatório para pacientes.' })
   @IsOptional()
   @IsString()
   @MaxLength(60)
   emergencyRelationship?: string;
+
+  @ApiPropertyOptional({ format: 'email' })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() || undefined : value))
+  @IsEmail()
+  emergencyEmail?: string;
 
   @ApiPropertyOptional({ enum: AdministrativeSector })
   @IsOptional()
