@@ -8,6 +8,7 @@ try {
   const outputPath = path.join(outputDir, `${env.KEYCLOAK_REALM}.realm.json`);
   const callbackUrl = `${env.API_BASE_URL.replace(/\/$/, '')}/api/v1/auth/callback`;
   const webBaseUrl = env.WEB_BASE_URL.replace(/\/$/, '');
+  const adminRealmManagementRoles = ['query-users', 'view-users', 'manage-users', 'view-realm'];
 
   const realm = {
     realm: env.KEYCLOAK_REALM,
@@ -74,7 +75,10 @@ try {
         standardFlowEnabled: false,
         directAccessGrantsEnabled: false,
         serviceAccountsEnabled: true,
-        fullScopeAllowed: false
+        fullScopeAllowed: false,
+        scopeMappings: [
+          { client: 'realm-management', roles: adminRealmManagementRoles }
+        ]
       }
     ],
     users: [
@@ -83,7 +87,7 @@ try {
         enabled: true,
         serviceAccountClientId: env.KEYCLOAK_ADMIN_CLIENT_ID,
         clientRoles: {
-          'realm-management': ['query-users', 'view-users', 'manage-users', 'view-realm']
+          'realm-management': adminRealmManagementRoles
         }
       },
       {

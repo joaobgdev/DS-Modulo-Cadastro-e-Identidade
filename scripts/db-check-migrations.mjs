@@ -1,10 +1,15 @@
+import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
+import { loadEnv } from './lib/env.mjs';
 
 const rootDir = process.cwd();
 const apiDir = path.join(rootDir, 'apps', 'api');
 const schemaPath = path.join(apiDir, 'prisma', 'schema.prisma');
 const migrationsPath = path.join(apiDir, 'prisma', 'migrations');
+const prismaPackagePath = path.join(apiDir, 'node_modules', 'prisma', 'package.json');
+if (fs.existsSync(path.join(rootDir, '.env'))) loadEnv();
+
 const shadowDatabaseUrl = process.env.SHADOW_DATABASE_URL;
 
 if (!shadowDatabaseUrl) {
@@ -30,17 +35,30 @@ if (!['postgres:', 'postgresql:'].includes(shadowUrl.protocol) || !databaseName.
   process.exit(1);
 }
 
+if (!fs.existsSync(prismaPackagePath)) {
+  console.error('Prisma CLI não encontrado. Execute `pnpm install` antes de validar as migrations.');
+  process.exit(1);
+}
+
+const prismaPackage = JSON.parse(fs.readFileSync(prismaPackagePath, 'utf8'));
+const prismaCliPath = path.join(apiDir, 'node_modules', 'prisma', prismaPackage.bin.prisma);
+
 const env = {
   ...process.env,
   DATABASE_URL: process.env.DATABASE_URL || shadowDatabaseUrl,
 };
 
 function runPrisma(args) {
-  return spawnSync('pnpm', ['--dir', apiDir, 'exec', 'prisma', ...args], {
+  const result = spawnSync(process.execPath, [prismaCliPath, ...args], {
     cwd: rootDir,
     env,
     encoding: 'utf8',
   });
+  if (result.error) {
+    console.error(`Falha ao executar Prisma: ${result.error.message}`);
+    process.exit(1);
+  }
+  return result;
 }
 
 const validation = runPrisma(['validate', '--schema', schemaPath]);
