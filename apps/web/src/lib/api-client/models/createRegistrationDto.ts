@@ -8,6 +8,7 @@
 import type { CreateRegistrationDtoAdminSector } from './createRegistrationDtoAdminSector';
 import type { CreateRegistrationDtoAdminShift } from './createRegistrationDtoAdminShift';
 import type { CreateRegistrationDtoClinicFacilityType } from './createRegistrationDtoClinicFacilityType';
+import type { CreateRegistrationDtoNationality } from './createRegistrationDtoNationality';
 import type { CreateRegistrationDtoProfile } from './createRegistrationDtoProfile';
 import type { CreateRegistrationDtoStudentPeriod } from './createRegistrationDtoStudentPeriod';
 
@@ -18,6 +19,13 @@ export interface CreateRegistrationDto {
   /** @maxLength 254 */
   email: string;
   cpf?: string;
+  /** Obrigatória para pacientes. */
+  nationality?: CreateRegistrationDtoNationality;
+  /**
+     * Obrigatório para pacientes de nacionalidade brasileira.
+     * @maxLength 30
+     */
+  rg?: string;
   birthDate?: string;
   /** @maxLength 20 */
   phone: string;
@@ -44,13 +52,21 @@ export interface CreateRegistrationDto {
   cns?: string;
   gender?: string;
   race?: string;
+  /** Obrigatório para pacientes. */
   bloodType?: string;
+  /** Obrigatório para pacientes. */
   hasAllergies?: string;
+  /** Obrigatório para pacientes que informam ter alergias conhecidas. */
   allergies?: string;
+  /** Obrigatório para pacientes. Informe “Nenhuma” se não houver condições de saúde importantes. */
   healthConditions?: string;
+  /** Obrigatório para pacientes. */
   emergencyName?: string;
+  /** Obrigatório para pacientes. */
   emergencyPhone?: string;
+  /** Obrigatório para pacientes. */
   emergencyRelationship?: string;
+  emergencyEmail?: string;
   adminSector?: CreateRegistrationDtoAdminSector;
   /** @maxLength 100 */
   adminRoleTitle?: string;

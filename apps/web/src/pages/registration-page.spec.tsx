@@ -30,12 +30,28 @@ function fillBasicData() {
     [/Data de nascimento/, '2000-01-15'], [/Telefone \/ WhatsApp/, '(81) 99999-9999'],
     [/E-mail/, 'maria@example.com'],
   ] as const) fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const nationality = screen.queryByLabelText(/Nacionalidade/);
+  if (nationality) {
+    fireEvent.change(nationality, { target: { value: 'Brasileira' } });
+    fireEvent.change(screen.getByLabelText(/^RG/), { target: { value: 'AB-12.345/X' } });
+  }
 }
 
 function fillAddress() {
   fireEvent.change(screen.getByLabelText(/CEP/), { target: { value: '50000000' } });
   fireEvent.change(screen.getByLabelText(/^Rua/), { target: { value: 'Rua das Flores' } });
   fireEvent.change(screen.getByLabelText(/^Número \*/), { target: { value: '10' } });
+}
+
+function fillPatientSpecificData() {
+  for (const [label, value] of [
+    [/Tipo sanguíneo/, 'Não sei'],
+    [/alergias conhecidas/, 'Não'],
+    [/Condições de saúde/, 'Nenhuma'],
+    [/Nome e sobrenome do contato/, 'Joana Silva'],
+    [/Telefone do contato/, '8188887777'],
+    [/Relação com o paciente/, 'Irmão/irmã'],
+  ] as const) fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
 
 describe('Cadastro — KAN-80 e KAN-81', () => {
@@ -58,8 +74,64 @@ describe('Cadastro — KAN-80 e KAN-81', () => {
     openRegistration(); startPatient();
     fireEvent.click(screen.getByRole('button', { name: 'Próximo' }));
     await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(9));
-    expect(screen.getByLabelText(/CPF/)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText(/Nacionalidade/)).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByRole('heading', { level: 1, name: 'Dados básicos' })).toBeInTheDocument();
+  });
+
+  it('exige documentos de brasileiros e permite concluir cadastro estrangeiro sem documentos', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(addressResponse({ logradouro: 'Rua das Flores' })));
+    const register = vi.spyOn(apiClient, 'registrationControllerRegister').mockResolvedValue({
+      status: 201, data: { isActive: true, role: 'PACIENTE', requestedRole: null },
+    } as never);
+    openRegistration(); startPatient();
+    const nationality = screen.getByLabelText(/Nacionalidade/);
+    expect(nationality).toBeRequired();
+    expect(nationality).toHaveValue('');
+    fillBasicData(); fillAddress();
+    fireEvent.change(screen.getByLabelText(/Cartão SUS/), { target: { value: '123456789012345' } });
+    const cpf = screen.getByLabelText(/CPF/);
+    const rg = screen.getByLabelText(/^RG/);
+    const next = screen.getByRole('button', { name: 'Próximo' });
+    expect(cpf).toBeRequired();
+    expect(rg).toBeRequired();
+    fireEvent.change(cpf, { target: { value: '' } });
+    fireEvent.click(next);
+    await screen.findByText('Informe o CPF.');
+    fireEvent.change(cpf, { target: { value: '52998224725' } });
+    fireEvent.change(rg, { target: { value: '   ' } });
+    fireEvent.click(next);
+    await screen.findByText('Informe o RG.');
+
+    fireEvent.change(nationality, { target: { value: 'Estrangeira' } });
+    expect(screen.getByLabelText('CPF (opcional)')).not.toBeRequired();
+    expect(screen.getByLabelText('RG (opcional)')).not.toBeRequired();
+    fireEvent.change(cpf, { target: { value: '123' } });
+    fireEvent.click(next);
+    await screen.findByText(/Informe um CPF com 11 dígitos/);
+    fireEvent.change(cpf, { target: { value: '' } });
+    fireEvent.click(next);
+    const review = await screen.findByRole('button', { name: 'Revisar dados' });
+    fireEvent.click(review);
+    await screen.findByText('Selecione o tipo sanguíneo.');
+    for (const label of [/Tipo sanguíneo/, /alergias conhecidas/, /Condições de saúde/, /Nome e sobrenome do contato/, /Telefone do contato/, /Relação com o paciente/]) {
+      expect(screen.getByLabelText(label)).toBeRequired();
+      expect(screen.getByLabelText(label)).toHaveAttribute('aria-invalid', 'true');
+    }
+    expect(screen.getByLabelText(/E-mail do contato/)).not.toBeRequired();
+    fillPatientSpecificData();
+    fireEvent.click(review);
+    expect(await screen.findByText('Estrangeira')).toBeInTheDocument();
+    for (const label of [/^Senha/, /^Confirme a senha/]) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value: 'uma-senha-segura-123' } });
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+    await waitFor(() => expect(register).toHaveBeenCalledOnce());
+    const [[payload]] = register.mock.calls;
+    expect(payload.nationality).toBe('Estrangeira');
+    const serialized = JSON.parse(JSON.stringify(payload));
+    expect(serialized).not.toHaveProperty('cpf');
+    expect(serialized).not.toHaveProperty('rg');
+    expect(serialized).not.toHaveProperty('emergencyEmail');
   });
 
   it('preserva valores, valida etapas, confirma a senha e cria a conta do paciente', async () => {
@@ -93,13 +165,14 @@ describe('Cadastro — KAN-80 e KAN-81', () => {
     fireEvent.change(screen.getByLabelText(/Como você prefere/), { target: { value: 'Mari' } });
     fireEvent.click(screen.getByRole('button', { name: 'Próximo' }));
     await screen.findByRole('heading', { level: 1, name: 'Dados específicos' });
+    fillPatientSpecificData();
     fireEvent.click(screen.getByRole('button', { name: 'Revisar dados' }));
     expect(await screen.findByText('Mari')).toBeInTheDocument();
-    const reviewSections = ['Dados pessoais', 'Formas de contato', 'Endereço'];
+    const reviewSections = ['Dados pessoais', 'Formas de contato', 'Endereço', 'Informações de saúde', 'Contato de emergência'];
     expect(screen.getAllByRole('heading', { level: 3 }).map(heading => heading.textContent)).toEqual(reviewSections);
     expect(within(screen.getByRole('region', { name: 'Dados pessoais' })).getByText('012 3456 7890 1234')).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'Formas de contato' })).getByText('(81) 99999-9999')).toBeInTheDocument();
-    for (const value of ['50000-000', 'Rua das Flores Nova', 'S/N', '529.982.247-25']) {
+    for (const value of ['50000-000', 'Rua das Flores Nova', 'S/N', 'Brasileira', '529.982.247-25', 'AB-12.345/X']) {
       expect(screen.getByText(value)).toBeInTheDocument();
     }
     expect(screen.queryByText('Complemento')).toBeNull();
@@ -110,6 +183,8 @@ describe('Cadastro — KAN-80 e KAN-81', () => {
     expect(screen.getByLabelText(/Cartão SUS/)).toHaveValue('012 3456 7890 1234');
     expect(screen.getByLabelText(/Telefone/)).toHaveValue('(81) 99999-9999');
     expect(screen.getByLabelText(/CPF/)).toHaveValue('529.982.247-25');
+    expect(screen.getByLabelText(/Nacionalidade/)).toHaveValue('Brasileira');
+    expect(screen.getByLabelText(/^RG/)).toHaveValue('AB-12.345/X');
     expect(screen.getByLabelText(/Como você prefere/)).toHaveValue('Mari');
     fireEvent.change(screen.getByLabelText(/E-mail/), { target: { value: 'invalido' } });
     fireEvent.click(screen.getByRole('button', { name: '4. Revisão' }));
@@ -132,6 +207,8 @@ describe('Cadastro — KAN-80 e KAN-81', () => {
     expect(registrationSpy).toHaveBeenCalledWith(expect.objectContaining({
       profile: 'PACIENTE',
       cpf: '52998224725',
+      nationality: 'Brasileira',
+      rg: 'AB-12.345/X',
       password: 'uma-senha-segura-123',
       confirmPassword: 'uma-senha-segura-123',
       postalCode: '50000000',
@@ -153,8 +230,8 @@ describe('Cadastro — KAN-80 e KAN-81', () => {
     expect(personal.getAllByRole('radio').map(radio => radio.parentElement?.textContent))
       .toEqual(['Sim', 'Não', 'Prefiro não informar']);
     fireEvent.click(personal.getByRole('radio', { name: 'Sim' }));
-    expect(personal.getAllByLabelText(/Nome completo|Como você prefere|Data de nascimento|Identidade de gênero|Raça\/cor|CPF|Cartão SUS/)
-      .map(input => input.getAttribute('name'))).toEqual(['name', 'socialName', 'birthDate', 'gender', 'race', 'cpf', 'cns']);
+    expect(personal.getAllByLabelText(/Nome completo|Como você prefere|Data de nascimento|Identidade de gênero|Raça\/cor|Nacionalidade|CPF|^RG|Cartão SUS/)
+      .map(input => input.getAttribute('name'))).toEqual(['name', 'socialName', 'birthDate', 'gender', 'race', 'nationality', 'cpf', 'rg', 'cns']);
     fireEvent.click(personal.getByRole('radio', { name: 'Não' }));
     expect(personal.queryByLabelText(/Como você prefere/)).toBeNull();
     for (const [name, expected] of [
@@ -168,6 +245,9 @@ describe('Cadastro — KAN-80 e KAN-81', () => {
 
   it('valida o contato de emergência em conjunto na etapa 3 e preserva as respostas na revisão e ao voltar', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(addressResponse({ logradouro: 'Rua das Flores' })));
+    const register = vi.spyOn(apiClient, 'registrationControllerRegister').mockResolvedValue({
+      status: 201, data: { isActive: true, role: 'PACIENTE', requestedRole: null },
+    } as never);
     openRegistration(); startPatient(); fillBasicData();
     expect(screen.queryByText('Contato de emergência')).toBeNull();
     expect(screen.queryByLabelText(/Tipo sanguíneo/)).toBeNull();
@@ -185,13 +265,22 @@ describe('Cadastro — KAN-80 e KAN-81', () => {
     expect(health.queryByLabelText(/Quais são as alergias/)).toBeNull();
     fireEvent.change(health.getByLabelText(/Tipo sanguíneo/), { target: { value: 'O+' } });
     fireEvent.change(health.getByLabelText(/alergias conhecidas/), { target: { value: 'Sim' } });
-    fireEvent.change(health.getByLabelText(/Quais são as alergias/), { target: { value: 'Alergia a látex' } });
     fireEvent.change(health.getByLabelText(/Condições de saúde/), { target: { value: 'Asma' } });
 
+    const emergencyEmail = contact.getByLabelText('E-mail do contato (opcional)');
+    fireEvent.change(emergencyEmail, { target: { value: 'invalido' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Revisar dados' }));
+    await screen.findByText('Informe um e-mail válido para o contato.');
+    expect(health.getByLabelText(/Quais são as alergias/)).toBeRequired();
+    expect(health.getByText('Informe quais são as alergias.')).toBeInTheDocument();
+    fireEvent.change(health.getByLabelText(/Quais são as alergias/), { target: { value: 'Alergia a látex' } });
+    expect(contact.getAllByRole('alert')).toHaveLength(4);
+    expect(emergencyEmail).not.toBeRequired();
+    fireEvent.change(emergencyEmail, { target: { value: 'joana@example.com' } });
     fireEvent.change(contact.getByLabelText(/Nome e sobrenome/), { target: { value: 'Joana' } });
     fireEvent.change(contact.getByLabelText(/Telefone do contato/), { target: { value: '81999' } });
     fireEvent.click(screen.getByRole('button', { name: 'Revisar dados' }));
-    expect(await contact.findAllByRole('alert')).toHaveLength(3);
+    await waitFor(() => expect(contact.getAllByRole('alert')).toHaveLength(3));
 
     fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
     expect(screen.getByLabelText(/Identidade de gênero/)).toHaveValue('Mulher');
@@ -205,7 +294,7 @@ describe('Cadastro — KAN-80 e KAN-81', () => {
     fireEvent.change(screen.getByLabelText(/Relação com o paciente/), { target: { value: 'Irmão/irmã' } });
     fireEvent.click(screen.getByRole('button', { name: 'Revisar dados' }));
     const reviewContact = within(await screen.findByRole('region', { name: 'Contato de emergência' }));
-    for (const value of ['Joana Silva', '(81) 8888-7777', 'Irmão/irmã']) {
+    for (const value of ['Joana Silva', '(81) 8888-7777', 'Irmão/irmã', 'joana@example.com']) {
       expect(reviewContact.getByText(value)).toBeInTheDocument();
     }
     const reviewHealth = within(screen.getByRole('region', { name: 'Informações de saúde' }));
@@ -216,6 +305,7 @@ describe('Cadastro — KAN-80 e KAN-81', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
     expect(screen.getByLabelText(/Telefone do contato/)).toHaveValue('(81) 8888-7777');
+    expect(screen.getByLabelText(/E-mail do contato/)).toHaveValue('joana@example.com');
     fireEvent.change(screen.getByLabelText(/alergias conhecidas/), { target: { value: 'Não' } });
     expect(screen.queryByLabelText(/Quais são as alergias/)).toBeNull();
     fireEvent.change(screen.getByLabelText(/Telefone do contato/), { target: { value: '' } });
@@ -226,6 +316,16 @@ describe('Cadastro — KAN-80 e KAN-81', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Revisar dados' }));
     await screen.findByRole('heading', { level: 1, name: 'Revise as informações' });
     expect(screen.queryByText('Alergia a látex')).toBeNull();
+    for (const label of [/^Senha/, /^Confirme a senha/]) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value: 'uma-senha-segura-123' } });
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+    await waitFor(() => expect(register).toHaveBeenCalledWith(expect.objectContaining({
+      emergencyName: 'Joana Silva',
+      emergencyPhone: '8188887777',
+      emergencyRelationship: 'Irmão/irmã',
+      emergencyEmail: 'joana@example.com',
+    })));
   });
 
   it('formata telefone fixo e celular durante a digitação e a colagem', () => {
@@ -313,6 +413,7 @@ describe('Cadastro — KAN-80 e KAN-81', () => {
     await screen.findByText(/Não foi possível consultar o CEP/);
     fireEvent.click(screen.getByRole('button', { name: 'Próximo' }));
     await screen.findByRole('heading', { level: 1, name: 'Dados específicos' });
+    fillPatientSpecificData();
     fireEvent.click(screen.getByRole('button', { name: 'Revisar dados' }));
     await screen.findByRole('heading', { level: 1, name: 'Revise as informações' });
     for (const value of ['Rua digitada', '12', 'Bloco A']) expect(screen.getByText(value)).toBeInTheDocument();
