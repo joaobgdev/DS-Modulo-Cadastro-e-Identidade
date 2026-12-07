@@ -8,7 +8,7 @@ O Shell adota:
 - **Keycloak** como provedor de identidade;
 - **NestJS** como camada mediadora do login;
 - **sessão local por cookie `HttpOnly`** para simplificar o frontend;
-- **papéis básicos** (`admin` e `user`) mapeados para autorização da aplicação.
+- **cargos do Keycloak** preservados como uma lista para autorização da aplicação.
 
 O aluno não deve precisar entender OIDC em profundidade para começar a implementar regras de domínio.
 
@@ -54,13 +54,15 @@ O modelo alvo do Shell é **BFF-first**.
 
 ## Papéis
 
-Fonte de verdade inicial:
-- Keycloak entrega roles;
-- aplicação mapeia essas roles para papéis efetivos.
+O Keycloak é a fonte de verdade dos cargos. O BFF valida o ID token e mantém a lista
+`realm_access.roles` no perfil local; `/api/v1/auth/me` a devolve como `roles`.
+Guards e rotas protegidas verificam essa lista, sem exigir que cada cargo exista
+numa enumeração local. O campo legado `role` continua representando o perfil da
+aplicação e não substitui a lista de cargos.
 
-Mapa inicial recomendado:
-- `admin` -> `ADMIN`
-- `user` -> `USER`
+As alterações feitas no Keycloak são refletidas para o usuário no próximo login.
+O realm local `clinicadigital` inclui `admin`, `user` e os cargos NUTES/CLINICA
+definidos pelo projeto, além de usuários de teste.
 
 ## O que o aluno deve usar no dia a dia
 
@@ -77,10 +79,10 @@ O aluno não deve precisar:
 
 ## Status
 
-A infraestrutura local já provisiona automaticamente:
+A infraestrutura local provisiona automaticamente:
 - Keycloak;
 - realm e client confidencial;
-- roles `admin` e `user`;
-- usuários demo.
+- cargos do realm compartilhado;
+- usuários de teste por cargo.
 
 A mediação BFF, as sessões locais opacas e as rotas `/api/v1/auth/*` estão implementadas. A integração visual do frontend e as operações administrativas completas de usuários permanecem como entregas incrementais da baseline.

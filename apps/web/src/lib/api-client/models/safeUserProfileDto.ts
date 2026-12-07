@@ -12,4 +12,5 @@ export interface SafeUserProfileDto {
   name: string;
   email: string;
   role: SafeUserProfileDtoRole;
+  roles: string[];
 }

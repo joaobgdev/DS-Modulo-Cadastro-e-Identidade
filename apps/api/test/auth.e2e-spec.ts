@@ -36,6 +36,7 @@ class InMemoryPrisma {
       const profile = {
         id: randomUUID(),
         roleSnapshot: UserRole.USER,
+        keycloakRoles: [],
         isActiveLocal: true,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -311,6 +312,7 @@ describe('Keycloak BFF authentication (e2e)', () => {
       keycloakUserId: 'keycloak-admin-subject',
       email: 'admin@appstart.local',
       roleSnapshot: UserRole.ADMIN,
+      keycloakRoles: ['admin'],
     });
     expect(database.sessions).toHaveLength(1);
     expect(database.sessions[0].tokenHash).toMatch(/^[a-f0-9]{64}$/);
@@ -322,6 +324,7 @@ describe('Keycloak BFF authentication (e2e)', () => {
         name: 'Administrador AppStart',
         email: 'admin@appstart.local',
         role: 'ADMIN',
+        roles: ['admin'],
       }),
     });
     expect(me.body.user).not.toHaveProperty('keycloakUserId');

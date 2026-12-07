@@ -10,9 +10,10 @@ const mockManageAccount = vi.fn();
 
 vi.mock('../../context/auth-context', () => ({
   useAuth: () => ({
-    user: { id: 'usr-1', name: 'Ada Lovelace', email: 'ada@example.com', role: 'ADMIN' },
+    user: { id: 'usr-1', name: 'Ada Lovelace', email: 'ada@example.com', role: 'ADMIN', roles: ['admin'] },
     isAuthenticated: true,
     isAdmin: true,
+    canManageUsers: true,
     logout: mockLogout,
     manageAccount: mockManageAccount,
   }),

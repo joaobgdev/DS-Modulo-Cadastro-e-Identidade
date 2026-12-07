@@ -23,6 +23,7 @@ describe('StudentController', () => {
       name: 'Maria Silva',
       email: 'maria@example.com',
       role: UserRole.ESTUDANTE,
+      roles: ['user', 'CLINICA_ALUNO_SAUDE'],
     })).resolves.toEqual({ id: 'student-id' });
   });
 
@@ -32,6 +33,7 @@ describe('StudentController', () => {
       name: 'Maria Silva',
       email: 'maria@example.com',
       role: UserRole.ESTUDANTE,
+      roles: ['user', 'CLINICA_ALUNO_SAUDE'],
     })).rejects.toBeInstanceOf(ForbiddenException);
     expect(students.findById).not.toHaveBeenCalled();
   });

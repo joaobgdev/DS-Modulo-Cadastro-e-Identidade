@@ -135,6 +135,15 @@ pnpm run setup
 
 Não feche o terminal e não aperte `Ctrl+C` enquanto o comando não terminar de rodar.
 
+Na primeira importação, o Keycloak gera os secrets dos clients. Antes de iniciar a API:
+
+1. Abra `http://localhost:8080` e entre no console com `KEYCLOAK_ADMIN_USER` e `KEYCLOAK_ADMIN_PASSWORD` do `.env`.
+2. Selecione o realm `clinicadigital` e abra **Clients → clinicadigital-shell → Credentials**.
+3. Copie o secret para `KEYCLOAK_CLIENT_SECRET` no `.env`.
+4. Repita para **clinicadigital-shell-admin** e `KEYCLOAK_ADMIN_CLIENT_SECRET`.
+
+Esses valores são locais; não use os secrets do Keycloak compartilhado.
+
 ### Passo 7 — Iniciar a aplicação
 
 Quando o `pnpm run setup` terminar, execute:
@@ -146,11 +155,12 @@ pnpm dev
 ### Passo 8 — Abrir no navegador e entrar
 
 1. Abra o navegador e acesse: **http://localhost:5173**
-2. Entre com uma das contas de teste abaixo:
+2. Entre com uma conta de teste do realm. Por exemplo:
 
-Perfil - E-mail - Senha
-Administrador - `admin@appstart.local` - `ChangeMe123456!`
-Usuário comum - `user@appstart.local` - `ChangeMe123456!`
+Gestor da clínica - `clinica.gestor@clindig.local`
+Profissional de saúde - `clinica.profissional.saude@clindig.local`
+
+Use para essas contas a senha definida em `DEV_TEST_USER_PASSWORD` no `.env`. A lista completa está no arquivo do realm gerado em `infra/keycloak/realm-import`.
 
 ### Cadastro de clínicas
 
@@ -197,7 +207,7 @@ pnpm dev
 | `port is already allocated` na porta **8080** (Keycloak) | Feche o programa que usa a 8080 **ou** troque `KEYCLOAK_PORT=8080` por `KEYCLOAK_PORT=8081` no `.env` e rode `pnpm run setup` de novo |
 | `A porta 3000 já está em uso para API` ou `A porta 5173 já está em uso para frontend` | Feche o outro terminal/programa. Para a API, você pode trocar `API_PORT` no `.env` |
 | `Keycloak não ficou pronto dentro do tempo esperado` | Rode `docker compose logs keycloak` para ver o motivo e tente de novo com `pnpm auth:up` |
-| Não consigo entrar com `admin@appstart.local` | Faça o **reset completo** abaixo |
+| Não consigo entrar com uma conta `@clindig.local` | Confira se o realm local `clinicadigital` foi importado, se a senha corresponde a `DEV_TEST_USER_PASSWORD` e se os secrets dos dois clients foram copiados para o `.env` |
 
 ### Reset completo (apaga TODOS os dados locais e recomeça do zero)
 

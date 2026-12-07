@@ -33,11 +33,13 @@ export class AuthService {
         email,
         name: identity.name,
         roleSnapshot,
+        keycloakRoles: identity.roles,
       },
       update: {
         email,
         name: identity.name,
         roleSnapshot,
+        keycloakRoles: identity.roles,
       },
     });
 
@@ -55,6 +57,7 @@ export class AuthService {
       name: profile.name,
       email: profile.email,
       role: profile.roleSnapshot,
+      roles: profile.keycloakRoles,
     };
   }
 

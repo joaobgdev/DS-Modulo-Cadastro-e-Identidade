@@ -37,8 +37,9 @@ export function LoginPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const returnTo = searchParams.get('returnTo') || '/';
-  const ADMIN_EMAIL = import.meta.env.VITE_DEV_ADMIN_EMAIL || 'admin@appstart.local';
-  const USER_EMAIL = import.meta.env.VITE_DEV_USER_EMAIL || 'user@appstart.local';
+  const CLINIC_MANAGER_EMAIL = 'clinica.gestor@clindig.local';
+  const HEALTH_PROFESSIONAL_EMAIL = 'clinica.profissional.saude@clindig.local';
+  const TEST_PASSWORD = 'ClinDig@2026!';
 
   const {
     register,
@@ -131,7 +132,7 @@ export function LoginPage() {
                     id="username"
                     type="text"
                     autoComplete="username"
-                    placeholder={`ex: ${ADMIN_EMAIL}`}
+                    placeholder={`ex: ${CLINIC_MANAGER_EMAIL}`}
                     className="pl-9 h-10 text-sm"
                     {...register('username')}
                   />
@@ -189,35 +190,35 @@ export function LoginPage() {
             <div className="grid grid-cols-2 gap-2 w-full pt-1">
               <button
                 type="button"
-                onClick={() => autofillCredentials(ADMIN_EMAIL, 'ChangeMe123456!')}
+                onClick={() => autofillCredentials(CLINIC_MANAGER_EMAIL, TEST_PASSWORD)}
                 className="p-2.5 rounded-lg bg-white dark:bg-surface-muted border border-line dark:border-line hover:border-focus-ring dark:hover:border-focus-ring text-left transition-all cursor-pointer group shadow-2xs hover:shadow-xs"
               >
                 <span className="flex items-center gap-1.5 font-bold text-heading dark:text-body text-[11px] group-hover:text-brand-text dark:group-hover:text-brand-text">
                   <ShieldCheck className="h-3.5 w-3.5 text-brand-text dark:text-brand-text shrink-0" />
-                  <span>Administrador</span>
+                  <span>Gestor da clínica</span>
                 </span>
                 <span className="text-[10px] text-muted dark:text-muted block truncate mt-0.5">
-                  {ADMIN_EMAIL}
+                  {CLINIC_MANAGER_EMAIL}
                 </span>
                 <code className="text-[9px] text-brand-text dark:text-brand-text font-mono block mt-0.5">
-                  ChangeMe123456!
+                  {TEST_PASSWORD}
                 </code>
               </button>
 
               <button
                 type="button"
-                onClick={() => autofillCredentials(USER_EMAIL, 'ChangeMe123456!')}
+                onClick={() => autofillCredentials(HEALTH_PROFESSIONAL_EMAIL, TEST_PASSWORD)}
                 className="p-2.5 rounded-lg bg-white dark:bg-surface-muted border border-line dark:border-line hover:border-focus-ring dark:hover:border-focus-ring text-left transition-all cursor-pointer group shadow-2xs hover:shadow-xs"
               >
                 <span className="flex items-center gap-1.5 font-bold text-heading dark:text-body text-[11px] group-hover:text-brand-text dark:group-hover:text-brand-text">
                   <User className="h-3.5 w-3.5 text-muted shrink-0" />
-                  <span>Usuário</span>
+                  <span>Profissional de saúde</span>
                 </span>
                 <span className="text-[10px] text-muted dark:text-muted block truncate mt-0.5">
-                  {USER_EMAIL}
+                  {HEALTH_PROFESSIONAL_EMAIL}
                 </span>
                 <code className="text-[9px] text-brand-text dark:text-brand-text font-mono block mt-0.5">
-                  ChangeMe123456!
+                  {TEST_PASSWORD}
                 </code>
               </button>
             </div>

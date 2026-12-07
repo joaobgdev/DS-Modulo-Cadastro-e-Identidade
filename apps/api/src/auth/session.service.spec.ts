@@ -48,6 +48,7 @@ describe('SessionService', () => {
         name: 'User',
         email: 'user@example.test',
         roleSnapshot: UserRole.USER,
+        keycloakRoles: ['user', 'CLINICA_GESTOR'],
         isActiveLocal: state.isActiveLocal,
       },
     });
@@ -67,6 +68,32 @@ describe('SessionService', () => {
     await expect(service.cleanupExpired(now)).resolves.toBe(1);
     expect(prisma.session.deleteMany).toHaveBeenCalledWith({
       where: { expiresAt: { lte: now } },
+    });
+  });
+
+  it('returns the saved Keycloak role list from the current profile', async () => {
+    const token = 'opaque-token';
+    const prisma = createPrisma({
+      id: 'session-id',
+      tokenHash: hashSessionToken(token),
+      userProfileId: 'user-id',
+      expiresAt: new Date(Date.now() + 60_000),
+      userProfile: {
+        id: 'user-id',
+        name: 'User',
+        email: 'user@example.test',
+        roleSnapshot: UserRole.USER,
+        keycloakRoles: ['user', 'CLINICA_GESTOR'],
+        isActiveLocal: true,
+      },
+    });
+    const service = new SessionService(prisma, config);
+
+    await expect(service.resolve(token)).resolves.toMatchObject({
+      user: {
+        role: UserRole.USER,
+        roles: ['user', 'CLINICA_GESTOR'],
+      },
     });
   });
 });

@@ -12,6 +12,7 @@ export interface SafeUserProfile {
   name: string;
   email: string;
   role: UserRole;
+  roles: string[];
 }
 
 export interface ResolvedSession {

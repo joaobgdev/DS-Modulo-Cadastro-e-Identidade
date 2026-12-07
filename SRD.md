@@ -650,15 +650,14 @@ O cookie de sessão é emitido pela aplicação após o callback bem-sucedido co
 | `KEYCLOAK_REALM` | Sim | Realm padrão provisionado para a aplicação. |
 | `KEYCLOAK_CLIENT_ID` | Sim | Client usado pela aplicação para iniciar autenticação. |
 | `KEYCLOAK_CLIENT_SECRET` | Conforme fluxo | Segredo do client confidencial quando aplicável. |
+| `KEYCLOAK_ADMIN_CLIENT_ID` | Sim | Client de service account para operações administrativas no Keycloak. |
+| `KEYCLOAK_ADMIN_CLIENT_SECRET` | Sim | Secret gerado localmente para o client administrativo. |
 | `KEYCLOAK_ADMIN_USER` | Desenvolvimento | Conta administrativa local para provisionamento. |
 | `KEYCLOAK_ADMIN_PASSWORD` | Desenvolvimento | Senha administrativa local do Keycloak. |
 | `KEYCLOAK_PASSWORD_MIN_LENGTH` | Não | Comprimento mínimo das senhas do realm local. |
+| `DEV_TEST_USER_PASSWORD` | Desenvolvimento | Senha compartilhada pelos usuários de teste do realm local. |
 | `SESSION_TTL_HOURS` | Não | Duração absoluta da sessão local. |
 | `SESSION_COOKIE_NAME` | Não | Nome do cookie. |
-| `DEV_ADMIN_EMAIL` | Desenvolvimento | E-mail do usuário administrador de demonstração. |
-| `DEV_ADMIN_PASSWORD` | Desenvolvimento | Senha do usuário administrador de demonstração. |
-| `DEV_USER_EMAIL` | Desenvolvimento | E-mail do usuário comum de demonstração. |
-| `DEV_USER_PASSWORD` | Desenvolvimento | Senha do usuário comum de demonstração. |
 | `SWAGGER_ENABLED` | Não | Controla a interface de documentação. |
 | `LOG_LEVEL` | Não | Nível mínimo de log. |
 

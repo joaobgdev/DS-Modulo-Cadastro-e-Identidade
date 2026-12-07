@@ -5,10 +5,10 @@ import { LoadingState } from '../ui/state-feedback';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
-  requiredRole?: 'ADMIN' | 'USER';
+  requiredRoles?: string[];
 }
 
-export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {
+export function ProtectedRoute({ children, requiredRoles }: ProtectedRouteProps) {
   const { user, isAuthenticated, isLoading } = useAuth();
   const location = useLocation();
 
@@ -25,13 +25,13 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     return <Navigate to={`/login?returnTo=${encodeURIComponent(returnTo)}`} replace />;
   }
 
-  if (requiredRole && user?.role !== requiredRole) {
+  if (requiredRoles?.length && !requiredRoles.some((role) => user?.roles.includes(role))) {
     return (
       <div className="min-h-[50vh] flex flex-col items-center justify-center p-6 text-center">
         <div className="max-w-md p-6 bg-danger-subtle/40 border border-danger-line rounded-xl">
           <h2 className="text-lg font-bold text-danger-text">Acesso Restrito</h2>
           <p className="text-sm text-danger-text mt-2">
-            Esta funcionalidade requer privilégios de <strong>{requiredRole}</strong>. Seu papel atual é <strong>{user?.role}</strong>.
+            Esta funcionalidade requer um dos cargos <strong>{requiredRoles.join(', ')}</strong>. Seus cargos atuais são <strong>{user?.roles.join(', ')}</strong>.
           </p>
         </div>
       </div>

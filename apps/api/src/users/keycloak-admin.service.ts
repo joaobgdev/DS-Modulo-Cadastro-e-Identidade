@@ -44,13 +44,13 @@ export interface ProviderUserInput {
 }
 
 const ROLE_TO_KEYCLOAK: Record<UserRole, string> = {
-  ADMIN: 'admin',
+  ADMIN: 'user',
   USER: 'user',
-  CLINICA: 'clinica',
-  PACIENTE: 'paciente',
-  ADMINISTRATIVO: 'administrativo',
-  SAUDE: 'saude',
-  ESTUDANTE: 'estudante',
+  CLINICA: 'user',
+  PACIENTE: 'user',
+  ADMINISTRATIVO: 'CLINICA_ESTAGIARIO_ADM',
+  SAUDE: 'CLINICA_PROFISSIONAL_SAUDE',
+  ESTUDANTE: 'CLINICA_ALUNO_SAUDE',
 };
 
 const APPLICATION_KEYCLOAK_ROLES = new Set(Object.values(ROLE_TO_KEYCLOAK));
@@ -112,7 +112,7 @@ export class KeycloakAdminService {
     );
 
     const matchedEntry = (Object.entries(ROLE_TO_KEYCLOAK) as [UserRole, string][]).find(
-      ([, kcRole]) => roles.some((role) => role.name === kcRole),
+      ([, kcRole]) => kcRole !== 'user' && roles.some((role) => role.name === kcRole),
     );
 
     return {
@@ -182,11 +182,15 @@ export class KeycloakAdminService {
       }, [204]);
     }
 
-    const roleName = ROLE_TO_KEYCLOAK[role] ?? 'user';
-    const desired = await this.json<KeycloakRoleRepresentation>(`/roles/${encodeURIComponent(roleName)}`);
+    const roleNames = [...new Set(['user', ROLE_TO_KEYCLOAK[role] ?? 'user'])];
+    const desired = await Promise.all(
+      roleNames.map((roleName) =>
+        this.json<KeycloakRoleRepresentation>(`/roles/${encodeURIComponent(roleName)}`),
+      ),
+    );
     await this.request(mappingPath, {
       method: 'POST',
-      body: JSON.stringify([desired]),
+      body: JSON.stringify(desired),
     }, [204]);
   }
 

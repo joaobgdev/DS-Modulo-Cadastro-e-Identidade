@@ -507,7 +507,7 @@ export const getUserControllerListUrl = (params?: UserControllerListParams,) => 
 }
 
 /**
- * @summary Listar usuários com paginação e busca (ADMIN)
+ * @summary Listar usuários com paginação e busca
  */
 export const userControllerList = async (params?: UserControllerListParams, options?: Parameters<typeof customFetch>[1]): Promise<userControllerListResponse> => {
 
@@ -565,7 +565,7 @@ export const getUserControllerCreateUrl = () => {
 }
 
 /**
- * @summary Criar usuário e provisionar perfil (ADMIN)
+ * @summary Criar usuário e provisionar perfil
  */
 export const userControllerCreate = async (createUserDto: CreateUserDto, options?: Parameters<typeof customFetch>[1]): Promise<userControllerCreateResponse> => {
 
@@ -694,7 +694,7 @@ export const getUserControllerGetByIdUrl = (id: string,) => {
 }
 
 /**
- * @summary Obter detalhes de um usuário por ID (ADMIN)
+ * @summary Obter detalhes de um usuário por ID
  */
 export const userControllerGetById = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<userControllerGetByIdResponse> => {
 
@@ -752,7 +752,7 @@ export const getUserControllerUpdateUrl = (id: string,) => {
 }
 
 /**
- * @summary Atualizar usuário e sincronizar perfil (ADMIN)
+ * @summary Atualizar usuário e sincronizar perfil
  */
 export const userControllerUpdate = async (id: string,
     updateUserDto: UpdateUserDto, options?: Parameters<typeof customFetch>[1]): Promise<userControllerUpdateResponse> => {
@@ -825,7 +825,7 @@ export const getUserControllerSetStatusUrl = (id: string,) => {
 }
 
 /**
- * @summary Ativar ou desativar usuário (ADMIN)
+ * @summary Ativar ou desativar usuário
  */
 export const userControllerSetStatus = async (id: string,
     setUserStatusDto: SetUserStatusDto, options?: Parameters<typeof customFetch>[1]): Promise<userControllerSetStatusResponse> => {
@@ -898,7 +898,7 @@ export const getUserControllerApproveUrl = (id: string,) => {
 }
 
 /**
- * @summary Aprovar solicitação de cadastro (ADMIN)
+ * @summary Aprovar solicitação de cadastro
  */
 export const userControllerApprove = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<userControllerApproveResponse> => {
 

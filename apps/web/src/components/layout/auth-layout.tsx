@@ -43,7 +43,7 @@ interface NavigationGroup {
 }
 
 export function AuthLayout() {
-  const { user, isAdmin, logout, manageAccount } = useAuth();
+  const { user, isAdmin, canManageUsers, logout, manageAccount } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -187,7 +187,7 @@ export function AuthLayout() {
             icon: <ListTodo className="h-4 w-4 shrink-0" />,
             badge: 'Ref',
           },
-          ...(isAdmin
+          ...(canManageUsers
             ? [
                 {
                   label: 'Usuários',
@@ -211,7 +211,7 @@ export function AuthLayout() {
         ],
       },
     ],
-    [isAdmin]
+    [canManageUsers]
   );
 
   const getPageContext = (path: string) => {

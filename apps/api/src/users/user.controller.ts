@@ -14,7 +14,6 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { UserRole } from '@prisma/client';
 import { CurrentUser, Roles } from '../access/access.decorators';
 import type { SafeUserProfile } from '../auth/auth.types';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
@@ -36,8 +35,8 @@ export class UserController {
   constructor(private readonly users: UserService) {}
 
   @Get()
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Listar usuários com paginação e busca (ADMIN)' })
+  @Roles('CLINICA_GESTOR')
+  @ApiOperation({ summary: 'Listar usuários com paginação e busca' })
   @ApiResponse({ status: 200, type: PaginatedUsersResponseDto })
   @ApiResponse({ status: 401, type: ProblemDetailsDto })
   @ApiResponse({ status: 403, type: ProblemDetailsDto })
@@ -50,8 +49,8 @@ export class UserController {
   }
 
   @Post()
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Criar usuário e provisionar perfil (ADMIN)' })
+  @Roles('CLINICA_GESTOR', 'CLINICA_ESTAGIARIO_ADM')
+  @ApiOperation({ summary: 'Criar usuário e provisionar perfil' })
   @ApiResponse({ status: 201, type: ManagedUserDto })
   @ApiResponse({ status: 400, type: ProblemDetailsDto })
   @ApiResponse({ status: 401, type: ProblemDetailsDto })
@@ -74,8 +73,8 @@ export class UserController {
   }
 
   @Get(':id')
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Obter detalhes de um usuário por ID (ADMIN)' })
+  @Roles('CLINICA_GESTOR')
+  @ApiOperation({ summary: 'Obter detalhes de um usuário por ID' })
   @ApiResponse({ status: 200, type: ManagedUserDto })
   @ApiResponse({ status: 401, type: ProblemDetailsDto })
   @ApiResponse({ status: 403, type: ProblemDetailsDto })
@@ -85,8 +84,8 @@ export class UserController {
   }
 
   @Patch(':id')
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Atualizar usuário e sincronizar perfil (ADMIN)' })
+  @Roles('CLINICA_GESTOR')
+  @ApiOperation({ summary: 'Atualizar usuário e sincronizar perfil' })
   @ApiResponse({ status: 200, type: ManagedUserDto })
   @ApiResponse({ status: 400, type: ProblemDetailsDto })
   @ApiResponse({ status: 401, type: ProblemDetailsDto })
@@ -100,9 +99,9 @@ export class UserController {
   }
 
   @Patch(':id/status')
-  @Roles(UserRole.ADMIN)
+  @Roles('CLINICA_GESTOR')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Ativar ou desativar usuário (ADMIN)' })
+  @ApiOperation({ summary: 'Ativar ou desativar usuário' })
   @ApiResponse({ status: 200, type: ManagedUserDto })
   @ApiResponse({ status: 400, type: ProblemDetailsDto })
   @ApiResponse({ status: 401, type: ProblemDetailsDto })
@@ -116,9 +115,9 @@ export class UserController {
   }
 
   @Post(':id/approve')
-  @Roles(UserRole.ADMIN)
+  @Roles('CLINICA_GESTOR')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Aprovar solicitação de cadastro (ADMIN)' })
+  @ApiOperation({ summary: 'Aprovar solicitação de cadastro' })
   @ApiResponse({ status: 200, type: ManagedUserDto })
   @ApiResponse({ status: 401, type: ProblemDetailsDto })
   @ApiResponse({ status: 403, type: ProblemDetailsDto })

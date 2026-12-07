@@ -1,6 +1,5 @@
 import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { ApiCookieAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { UserRole } from '@prisma/client';
 import { Roles } from '../access/access.decorators';
 import { ProblemDetailsDto } from '../common/dto/problem-details.dto';
 import {
@@ -16,7 +15,7 @@ export class AdministrativeController {
   constructor(private readonly administrativeService: AdministrativeService) {}
 
   @Post()
-  @Roles(UserRole.ADMIN, UserRole.CLINICA)
+  @Roles('CLINICA_GESTOR', 'CLINICA_ESTAGIARIO_ADM')
   @ApiOperation({ summary: 'Cadastrar profissional administrativo' })
   @ApiResponse({ status: 201, type: AdministrativeProfileResponseDto })
   @ApiResponse({ status: 400, type: ProblemDetailsDto })
@@ -26,7 +25,7 @@ export class AdministrativeController {
   }
 
   @Get()
-  @Roles(UserRole.ADMIN, UserRole.CLINICA)
+  @Roles('CLINICA_GESTOR')
   @ApiOperation({ summary: 'Listar profissionais administrativos' })
   @ApiResponse({ status: 200, type: [AdministrativeProfileResponseDto] })
   findAll(): Promise<AdministrativeProfileResponseDto[]> {
@@ -34,7 +33,7 @@ export class AdministrativeController {
   }
 
   @Get(':id')
-  @Roles(UserRole.ADMIN, UserRole.CLINICA, UserRole.ADMINISTRATIVO)
+  @Roles('CLINICA_GESTOR', 'CLINICA_ESTAGIARIO_ADM')
   @ApiOperation({ summary: 'Consultar dados funcionais de um profissional administrativo' })
   @ApiResponse({ status: 200, type: AdministrativeProfileResponseDto })
   @ApiResponse({ status: 404, type: ProblemDetailsDto })
