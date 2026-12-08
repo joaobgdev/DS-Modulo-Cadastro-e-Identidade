@@ -39,7 +39,12 @@ export function LoginPage() {
   const returnTo = searchParams.get('returnTo') || '/';
   const CLINIC_MANAGER_EMAIL = 'clinica.gestor@clindig.local';
   const HEALTH_PROFESSIONAL_EMAIL = 'clinica.profissional.saude@clindig.local';
-  const TEST_PASSWORD = 'ClinDig@2026!';
+  const testAccounts = import.meta.env.DEV
+    ? [
+      { email: CLINIC_MANAGER_EMAIL, label: 'Gestor da clínica', Icon: ShieldCheck },
+      { email: HEALTH_PROFESSIONAL_EMAIL, label: 'Profissional de saúde', Icon: User },
+    ]
+    : [];
 
   const {
     register,
@@ -69,9 +74,8 @@ export function LoginPage() {
     }
   };
 
-  const autofillCredentials = (username: string, pass: string) => {
+  const autofillUsername = (username: string) => {
     setValue('username', username, { shouldValidate: true });
-    setValue('password', pass, { shouldValidate: true });
     setErrorMessage(null);
   };
 
@@ -132,7 +136,7 @@ export function LoginPage() {
                     id="username"
                     type="text"
                     autoComplete="username"
-                    placeholder={`ex: ${CLINIC_MANAGER_EMAIL}`}
+                    placeholder="nome@exemplo.com"
                     className="pl-9 h-10 text-sm"
                     {...register('username')}
                   />
@@ -181,48 +185,32 @@ export function LoginPage() {
             </form>
           </CardContent>
 
-          {/* Clickable Quick Autofill Hints */}
-          <CardFooter className="flex flex-col space-y-2 border-t border-line dark:border-line/80 p-4 text-center text-xs text-muted dark:text-muted bg-surface-muted/40 dark:bg-surface-muted/30">
-            <div className="flex items-center justify-center gap-1 font-medium text-body dark:text-muted text-[11px]">
-              <Sparkles className="h-3 w-3 text-brand-text" />
-              <span>Clique para preencher as credenciais padrão de dev:</span>
-            </div>
-            <div className="grid grid-cols-2 gap-2 w-full pt-1">
-              <button
-                type="button"
-                onClick={() => autofillCredentials(CLINIC_MANAGER_EMAIL, TEST_PASSWORD)}
-                className="p-2.5 rounded-lg bg-white dark:bg-surface-muted border border-line dark:border-line hover:border-focus-ring dark:hover:border-focus-ring text-left transition-all cursor-pointer group shadow-2xs hover:shadow-xs"
-              >
-                <span className="flex items-center gap-1.5 font-bold text-heading dark:text-body text-[11px] group-hover:text-brand-text dark:group-hover:text-brand-text">
-                  <ShieldCheck className="h-3.5 w-3.5 text-brand-text dark:text-brand-text shrink-0" />
-                  <span>Gestor da clínica</span>
-                </span>
-                <span className="text-[10px] text-muted dark:text-muted block truncate mt-0.5">
-                  {CLINIC_MANAGER_EMAIL}
-                </span>
-                <code className="text-[9px] text-brand-text dark:text-brand-text font-mono block mt-0.5">
-                  {TEST_PASSWORD}
-                </code>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => autofillCredentials(HEALTH_PROFESSIONAL_EMAIL, TEST_PASSWORD)}
-                className="p-2.5 rounded-lg bg-white dark:bg-surface-muted border border-line dark:border-line hover:border-focus-ring dark:hover:border-focus-ring text-left transition-all cursor-pointer group shadow-2xs hover:shadow-xs"
-              >
-                <span className="flex items-center gap-1.5 font-bold text-heading dark:text-body text-[11px] group-hover:text-brand-text dark:group-hover:text-brand-text">
-                  <User className="h-3.5 w-3.5 text-muted shrink-0" />
-                  <span>Profissional de saúde</span>
-                </span>
-                <span className="text-[10px] text-muted dark:text-muted block truncate mt-0.5">
-                  {HEALTH_PROFESSIONAL_EMAIL}
-                </span>
-                <code className="text-[9px] text-brand-text dark:text-brand-text font-mono block mt-0.5">
-                  {TEST_PASSWORD}
-                </code>
-              </button>
-            </div>
-          </CardFooter>
+          {testAccounts.length > 0 && (
+            <CardFooter className="flex flex-col space-y-2 border-t border-line dark:border-line/80 p-4 text-center text-xs text-muted dark:text-muted bg-surface-muted/40 dark:bg-surface-muted/30">
+              <div className="flex items-center justify-center gap-1 font-medium text-body dark:text-muted text-[11px]">
+                <Sparkles className="h-3 w-3 text-brand-text" />
+                <span>Contas de teste disponíveis somente no ambiente de desenvolvimento:</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 w-full pt-1">
+                {testAccounts.map(({ email, label, Icon }) => (
+                  <button
+                    key={email}
+                    type="button"
+                    onClick={() => autofillUsername(email)}
+                    className="p-2.5 rounded-lg bg-white dark:bg-surface-muted border border-line dark:border-line hover:border-focus-ring dark:hover:border-focus-ring text-left transition-all cursor-pointer group shadow-2xs hover:shadow-xs"
+                  >
+                    <span className="flex items-center gap-1.5 font-bold text-heading dark:text-body text-[11px] group-hover:text-brand-text dark:group-hover:text-brand-text">
+                      <Icon className="h-3.5 w-3.5 text-brand-text dark:text-brand-text shrink-0" />
+                      <span>{label}</span>
+                    </span>
+                    <span className="text-[10px] text-muted dark:text-muted block truncate mt-0.5">
+                      {email}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </CardFooter>
+          )}
         </Card>
       </div>
     </div>

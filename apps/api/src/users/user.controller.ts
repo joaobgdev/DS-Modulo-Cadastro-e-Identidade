@@ -49,7 +49,7 @@ export class UserController {
   }
 
   @Post()
-  @Roles('CLINICA_GESTOR', 'CLINICA_ESTAGIARIO_ADM')
+  @Roles('CLINICA_GESTOR')
   @ApiOperation({ summary: 'Criar usuário e provisionar perfil' })
   @ApiResponse({ status: 201, type: ManagedUserDto })
   @ApiResponse({ status: 400, type: ProblemDetailsDto })

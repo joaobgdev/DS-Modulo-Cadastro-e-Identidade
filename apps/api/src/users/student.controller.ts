@@ -33,7 +33,11 @@ export class StudentController {
     @Param('id') id: string,
     @CurrentUser() currentUser: SafeUserProfile,
   ): Promise<StudentProfileResponseDto> {
-    if (currentUser.roles.includes('CLINICA_ALUNO_SAUDE') && currentUser.id !== id) {
+    if (
+      !currentUser.roles.includes('CLINICA_GESTOR')
+      && currentUser.roles.includes('CLINICA_ALUNO_SAUDE')
+      && currentUser.id !== id
+    ) {
       throw new ForbiddenException('Estudantes só podem consultar o próprio cadastro.');
     }
     return this.students.findById(id);

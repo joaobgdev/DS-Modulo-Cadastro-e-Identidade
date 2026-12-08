@@ -31,7 +31,6 @@ A intenção é deslocar o foco do aluno para análise, domínio, testes e evolu
   --dir ../equipe-alpha \
   --description "Projeto da equipe Alpha" \
   --db-name equipe_alpha \
-  --admin-email admin@equipe-alpha.local \
   --skip-install
 ```
 

@@ -9,11 +9,11 @@ const config: AuthConfig = {
   apiBaseUrl: 'http://localhost:3000',
   webBaseUrl: 'http://localhost:5173',
   keycloakBaseUrl: 'http://localhost:8080',
-  realm: 'appstart',
-  issuer: 'http://localhost:8080/realms/appstart',
-  clientId: 'appstart-api',
+  realm: 'clinicadigital',
+  issuer: 'http://localhost:8080/realms/clinicadigital',
+  clientId: 'clinicadigital-shell',
   clientSecret: 'client-secret',
-  adminClientId: 'appstart-admin',
+  adminClientId: 'clinicadigital-shell-admin',
   adminClientSecret: 'admin-secret',
   callbackUrl: 'http://localhost:3000/api/v1/auth/callback',
   sessionCookieName: 'appstart_session',
@@ -46,7 +46,7 @@ describe('KeycloakAdminService', () => {
       .mockResolvedValueOnce(jsonResponse({ access_token: 'admin-token', expires_in: 300 }))
       .mockResolvedValueOnce(new Response(null, {
         status: 201,
-        headers: { location: 'http://localhost:8080/admin/realms/appstart/users/kc-user-id' },
+        headers: { location: 'http://localhost:8080/admin/realms/clinicadigital/users/kc-user-id' },
       }))
       .mockResolvedValueOnce(jsonResponse([]))
       .mockResolvedValueOnce(jsonResponse({ id: 'user-role-id', name: 'user' }))

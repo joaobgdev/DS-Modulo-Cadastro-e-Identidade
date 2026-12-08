@@ -135,14 +135,9 @@ pnpm run setup
 
 Não feche o terminal e não aperte `Ctrl+C` enquanto o comando não terminar de rodar.
 
-Na primeira importação, o Keycloak gera os secrets dos clients. Antes de iniciar a API:
+O setup importa os secrets locais definidos por `KEYCLOAK_CLIENT_SECRET` e `KEYCLOAK_ADMIN_CLIENT_SECRET` no `.env`; não é necessário copiá-los manualmente do console. Esses valores são apenas para desenvolvimento local; não use secrets do Keycloak compartilhado.
 
-1. Abra `http://localhost:8080` e entre no console com `KEYCLOAK_ADMIN_USER` e `KEYCLOAK_ADMIN_PASSWORD` do `.env`.
-2. Selecione o realm `clinicadigital` e abra **Clients → clinicadigital-shell → Credentials**.
-3. Copie o secret para `KEYCLOAK_CLIENT_SECRET` no `.env`.
-4. Repita para **clinicadigital-shell-admin** e `KEYCLOAK_ADMIN_CLIENT_SECRET`.
-
-Esses valores são locais; não use os secrets do Keycloak compartilhado.
+O realm e os client IDs mudaram de `appstart` para `clinicadigital` / `clinicadigital-shell*`. Se você já tinha um `.env`, atualize `KEYCLOAK_REALM`, `KEYCLOAK_CLIENT_ID` e `KEYCLOAK_ADMIN_CLIENT_ID` conforme o `.env.example`. O realm antigo pode permanecer no volume; quando `clinicadigital` ainda não existir, o Keycloak importa a nova configuração ao iniciar. Um realm `clinicadigital` que já exista não é atualizado pela importação automática. Nesse caso, atualize-o pelo console ou faça um reset local consciente: `docker compose down -v` apaga **todos** os dados locais do PostgreSQL e do Keycloak.
 
 ### Passo 7 — Iniciar a aplicação
 
@@ -207,7 +202,7 @@ pnpm dev
 | `port is already allocated` na porta **8080** (Keycloak) | Feche o programa que usa a 8080 **ou** troque `KEYCLOAK_PORT=8080` por `KEYCLOAK_PORT=8081` no `.env` e rode `pnpm run setup` de novo |
 | `A porta 3000 já está em uso para API` ou `A porta 5173 já está em uso para frontend` | Feche o outro terminal/programa. Para a API, você pode trocar `API_PORT` no `.env` |
 | `Keycloak não ficou pronto dentro do tempo esperado` | Rode `docker compose logs keycloak` para ver o motivo e tente de novo com `pnpm auth:up` |
-| Não consigo entrar com uma conta `@clindig.local` | Confira se o realm local `clinicadigital` foi importado, se a senha corresponde a `DEV_TEST_USER_PASSWORD` e se os secrets dos dois clients foram copiados para o `.env` |
+| Não consigo entrar com uma conta `@clindig.local` | Confira se o realm local `clinicadigital` foi importado e se a senha corresponde a `DEV_TEST_USER_PASSWORD` no `.env` |
 
 ### Reset completo (apaga TODOS os dados locais e recomeça do zero)
 

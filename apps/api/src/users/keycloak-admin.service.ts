@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import type { UserRole } from '@prisma/client';
 import { AUTH_CONFIG, type AuthConfig } from '../config/auth.config';
+import { ROLE_TO_KEYCLOAK } from '../auth/keycloak-role-mapping';
 
 interface KeycloakUserRepresentation {
   id: string;
@@ -42,16 +43,6 @@ export interface ProviderUserInput {
   password?: string;
   enabled?: boolean;
 }
-
-const ROLE_TO_KEYCLOAK: Record<UserRole, string> = {
-  ADMIN: 'user',
-  USER: 'user',
-  CLINICA: 'user',
-  PACIENTE: 'user',
-  ADMINISTRATIVO: 'CLINICA_ESTAGIARIO_ADM',
-  SAUDE: 'CLINICA_PROFISSIONAL_SAUDE',
-  ESTUDANTE: 'CLINICA_ALUNO_SAUDE',
-};
 
 const APPLICATION_KEYCLOAK_ROLES = new Set(Object.values(ROLE_TO_KEYCLOAK));
 

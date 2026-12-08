@@ -63,6 +63,7 @@ try {
         enabled: true,
         protocol: 'openid-connect',
         publicClient: false,
+        secret: env.KEYCLOAK_CLIENT_SECRET,
         standardFlowEnabled: true,
         directAccessGrantsEnabled: true,
         serviceAccountsEnabled: false,
@@ -97,10 +98,17 @@ try {
         enabled: true,
         protocol: 'openid-connect',
         publicClient: false,
+        secret: env.KEYCLOAK_ADMIN_CLIENT_SECRET,
         standardFlowEnabled: false,
         directAccessGrantsEnabled: false,
         serviceAccountsEnabled: true,
-        fullScopeAllowed: true,
+        fullScopeAllowed: false,
+        scopeMappings: [
+          {
+            client: 'realm-management',
+            roles: adminRealmManagementRoles,
+          },
+        ],
       },
     ],
     users: [

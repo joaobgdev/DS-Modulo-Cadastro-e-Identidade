@@ -37,4 +37,16 @@ describe('StudentController', () => {
     })).rejects.toBeInstanceOf(ForbiddenException);
     expect(students.findById).not.toHaveBeenCalled();
   });
+
+  it('allows a user with both student and manager roles to query another profile', async () => {
+    students.findById.mockResolvedValue({ id: 'other-id' });
+
+    await expect(controller.findById('other-id', {
+      id: 'student-id',
+      name: 'Maria Silva',
+      email: 'maria@example.com',
+      role: UserRole.ESTUDANTE,
+      roles: ['user', 'CLINICA_ALUNO_SAUDE', 'CLINICA_GESTOR'],
+    })).resolves.toEqual({ id: 'other-id' });
+  });
 });

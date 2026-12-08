@@ -45,7 +45,7 @@ services:
       postgres:
         condition: service_healthy
     volumes:
-      - ./infra/keycloak/realm-import:/opt/keycloak/data/import:ro,Z
+      - ./infra/keycloak/realm-import/${KEYCLOAK_REALM}.realm.json:/opt/keycloak/data/import/${KEYCLOAK_REALM}.realm.json:ro,Z
 
   api:
     build:
