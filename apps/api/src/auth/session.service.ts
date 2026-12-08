@@ -66,6 +66,7 @@ export class SessionService implements OnModuleInit, OnModuleDestroy {
       name: session.userProfile.name,
       email: session.userProfile.email,
       role: session.userProfile.roleSnapshot,
+      roles: session.userProfile.keycloakRoles,
     };
     return {
       id: session.id,

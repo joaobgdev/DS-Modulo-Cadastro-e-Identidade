@@ -1,7 +1,8 @@
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
-import { UserRole, type UserProfile } from '@prisma/client';
+import type { UserProfile } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { OidcIdentity, SafeUserProfile } from './auth.types';
+import { roleFromKeycloakRoles } from './keycloak-role-mapping';
 import { SessionService } from './session.service';
 
 @Injectable()
@@ -25,7 +26,7 @@ export class AuthService {
       throw new ConflictException('A identidade não pôde ser vinculada ao perfil local.');
     }
 
-    const roleSnapshot = this.roleFromIdentity(identity.roles);
+    const roleSnapshot = roleFromKeycloakRoles(identity.roles);
     const profile = await this.prisma.userProfile.upsert({
       where: { keycloakUserId: identity.subject },
       create: {
@@ -33,11 +34,13 @@ export class AuthService {
         email,
         name: identity.name,
         roleSnapshot,
+        keycloakRoles: identity.roles,
       },
       update: {
         email,
         name: identity.name,
         roleSnapshot,
+        keycloakRoles: identity.roles,
       },
     });
 
@@ -55,21 +58,8 @@ export class AuthService {
       name: profile.name,
       email: profile.email,
       role: profile.roleSnapshot,
+      roles: profile.keycloakRoles,
     };
   }
 
-  private roleFromIdentity(roles: string[]): UserRole {
-    const roleSet = new Set(roles.map((role) => role.toLowerCase()));
-    const roleNames: Record<UserRole, string> = {
-      [UserRole.ADMIN]: 'admin',
-      [UserRole.USER]: 'user',
-      [UserRole.CLINICA]: 'clinica',
-      [UserRole.PACIENTE]: 'paciente',
-      [UserRole.ADMINISTRATIVO]: 'administrativo',
-      [UserRole.SAUDE]: 'saude',
-      [UserRole.ESTUDANTE]: 'estudante',
-    };
-    return (Object.entries(roleNames) as [UserRole, string][])
-      .find(([, roleName]) => roleSet.has(roleName))?.[0] ?? UserRole.USER;
-  }
 }

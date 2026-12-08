@@ -7,6 +7,7 @@ interface AuthContextType {
   isLoading: boolean;
   isAuthenticated: boolean;
   isAdmin: boolean;
+  canManageUsers: boolean;
   login: (credentials: LoginRequestDto) => Promise<SafeUserProfileDto>;
   loginFederated: (returnTo?: string) => void;
   logout: () => Promise<void>;
@@ -87,7 +88,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const isAuthenticated = Boolean(user);
-  const isAdmin = user?.role === 'ADMIN';
+  const isAdmin = user?.roles.includes('CLINICA_GESTOR') ?? false;
+  const canManageUsers = isAdmin;
 
   return (
     <AuthContext.Provider
@@ -96,6 +98,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isLoading,
         isAuthenticated,
         isAdmin,
+        canManageUsers,
         login,
         loginFederated,
         logout,

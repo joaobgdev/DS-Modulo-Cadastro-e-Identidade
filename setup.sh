@@ -19,8 +19,6 @@ API_PORT="3000"
 WEB_PORT="5173"
 DB_PORT="5432"
 KEYCLOAK_PORT="8080"
-ADMIN_EMAIL=""
-ADMIN_NAME="Administrador"
 GIT_REMOTE_URL=""
 SKIP_INSTALL=0
 SKIP_GIT=0
@@ -48,8 +46,6 @@ Opções:
   --web-port <porta>          Porta do frontend (padrão: 5173)
   --db-port <porta>           Porta publicada do PostgreSQL (padrão: 5432)
   --keycloak-port <porta>     Porta publicada do Keycloak (padrão: 8080)
-  --admin-email <email>       E-mail do administrador inicial
-  --admin-name <texto>        Nome do administrador inicial
   --git-remote <url>          Remote Git opcional para o projeto derivado
   --skip-install              Não executa pnpm install
   --skip-git                  Não executa git init
@@ -65,8 +61,7 @@ Exemplo não interativo:
     --name meu-projeto \
     --dir ../meu-projeto \
     --description "Projeto da disciplina" \
-    --db-name meu_projeto \
-    --admin-email admin@meu-projeto.local
+    --db-name meu_projeto
 EOF
 }
 
@@ -102,14 +97,6 @@ while [[ $# -gt 0 ]]; do
       ;;
     --keycloak-port)
       KEYCLOAK_PORT="${2:-}"
-      shift 2
-      ;;
-    --admin-email)
-      ADMIN_EMAIL="${2:-}"
-      shift 2
-      ;;
-    --admin-name)
-      ADMIN_NAME="${2:-}"
       shift 2
       ;;
     --git-remote)
@@ -258,11 +245,6 @@ for entry in "$API_PORT:API_PORT" "$WEB_PORT:WEB_PORT" "$DB_PORT:POSTGRES_PORT" 
   fi
 done
 
-DEFAULT_ADMIN_EMAIL="admin@${PROJECT_NAME}.local"
-ADMIN_EMAIL="$(require_value "$ADMIN_EMAIL" "E-mail do administrador inicial [${DEFAULT_ADMIN_EMAIL}]: " "$DEFAULT_ADMIN_EMAIL")"
-DEFAULT_ADMIN_NAME="Administrador"
-ADMIN_NAME="$(require_value "$ADMIN_NAME" "Nome do administrador inicial [${DEFAULT_ADMIN_NAME}]: " "$DEFAULT_ADMIN_NAME")"
-
 if [[ "$SKIP_INSTALL" -eq 1 && "$BOOTSTRAP" -eq 1 ]]; then
   fail "--bootstrap exige instalação de dependências. Remova --skip-install ou não use --bootstrap."
   exit 1
@@ -301,11 +283,11 @@ else
 fi
 
 info "Aplicando configuração inicial do projeto..."
-node - "$TARGET_DIR" "$PROJECT_NAME" "$PROJECT_DESCRIPTION" "$DB_NAME" "$API_PORT" "$WEB_PORT" "$DB_PORT" "$KEYCLOAK_PORT" "$ADMIN_EMAIL" "$ADMIN_NAME" <<'NODE'
+node - "$TARGET_DIR" "$PROJECT_NAME" "$PROJECT_DESCRIPTION" "$DB_NAME" "$API_PORT" "$WEB_PORT" "$DB_PORT" "$KEYCLOAK_PORT" <<'NODE'
 const fs = require('node:fs');
 const path = require('node:path');
 
-const [targetDir, projectName, projectDescription, dbName, apiPort, webPort, dbPort, keycloakPort, adminEmail, adminName] = process.argv.slice(2);
+const [targetDir, projectName, projectDescription, dbName, apiPort, webPort, dbPort, keycloakPort] = process.argv.slice(2);
 const title = projectName
   .split('-')
   .filter(Boolean)
@@ -356,12 +338,7 @@ function updateEnvFile(relativePath) {
     KEYCLOAK_ADMIN_CLIENT_ID: `${projectName}-admin`,
     KEYCLOAK_ADMIN_CLIENT_SECRET: `${slug}_dev_admin_client_secret`,
     SESSION_COOKIE_NAME: cookieName,
-    DEV_ADMIN_EMAIL: adminEmail,
-    DEV_ADMIN_PASSWORD: 'ChangeMe123456!',
-    DEV_ADMIN_NAME: adminName,
-    DEV_USER_EMAIL: `user@${projectName}.local`,
-    DEV_USER_PASSWORD: 'ChangeMe123456!',
-    DEV_USER_NAME: 'Usuário',
+    DEV_TEST_USER_PASSWORD: 'ChangeMe123456!',
   };
 
   for (const [key, value] of Object.entries(replacements)) {
@@ -401,7 +378,7 @@ if (fs.existsSync(webPackagePath)) {
 updateEnvFile('.env.example');
 updateEnvFile('.env');
 
-updateText('README.md', () => `# ${title}\n\n${projectDescription}\n\nProjeto gerado a partir do template AppStart.\n\n## Primeiro uso\n\n\`\`\`bash\ncorepack enable\npnpm install\npnpm run setup\npnpm dev\n\`\`\`\n\n## Rodando no GitHub Codespaces\n\nO Codespaces expõe cada serviço em uma URL pública diferente de \`localhost\`.\nApós abrir o projeto no Codespaces, execute:\n\n\`\`\`bash\nbash scripts/codespaces-setup.sh\n\`\`\`\n\nO script detecta automaticamente o \`CODESPACE_NAME\` e atualiza as variáveis\n\`API_BASE_URL\`, \`WEB_BASE_URL\` e \`KEYCLOAK_BASE_URL\` no \`.env\` com as URLs\npúblicas corretas. Em seguida, torne as portas públicas no painel de **Portas**\ndo Codespaces e reinicie com \`pnpm dev\`.\n\n## Scripts principais\n\n- \`pnpm run setup\`: sobe PostgreSQL e Keycloak, aplica migrations e executa o seed\n- \`pnpm dev\`: inicia API e frontend em paralelo\n- \`pnpm db:up\`: sobe o PostgreSQL local\n- \`pnpm db:down\`: para o PostgreSQL sem remover o volume\n- \`pnpm auth:up\`: provisiona e sobe o Keycloak local\n- \`pnpm auth:down\`: para o Keycloak sem remover dados\n- \`pnpm db:migrate\`: aplica migrations Prisma no ambiente local\n- \`pnpm db:check\`: valida schema e migrations com um banco de shadow\n- \`pnpm db:deploy\`: aplica migrations em produção com prisma migrate deploy\n- \`pnpm db:seed\`: executa o seed de desenvolvimento\n- \`pnpm db:studio\`: abre o Prisma Studio\n\n## Configuração inicial\n\nRevise o arquivo \`.env\` gerado automaticamente antes de compartilhar o projeto.\n\n## Usuários de desenvolvimento\n\nAs credenciais são definidas pelas variáveis \`DEV_ADMIN_*\` e \`DEV_USER_*\` no \`.env\`.\n`);
+updateText('README.md', () => `# ${title}\n\n${projectDescription}\n\nProjeto gerado a partir do template AppStart.\n\n## Primeiro uso\n\n\`\`\`bash\ncorepack enable\npnpm install\npnpm run setup\npnpm dev\n\`\`\`\n\n## Rodando no GitHub Codespaces\n\nO Codespaces expõe cada serviço em uma URL pública diferente de \`localhost\`.\nApós abrir o projeto no Codespaces, execute:\n\n\`\`\`bash\nbash scripts/codespaces-setup.sh\n\`\`\`\n\nO script detecta automaticamente o \`CODESPACE_NAME\` e atualiza as variáveis\n\`API_BASE_URL\`, \`WEB_BASE_URL\` e \`KEYCLOAK_BASE_URL\` no \`.env\` com as URLs\npúblicas corretas. Em seguida, torne as portas públicas no painel de **Portas**\ndo Codespaces e reinicie com \`pnpm dev\`.\n\n## Scripts principais\n\n- \`pnpm run setup\`: sobe PostgreSQL e Keycloak, aplica migrations e executa o seed\n- \`pnpm dev\`: inicia API e frontend em paralelo\n- \`pnpm db:up\`: sobe o PostgreSQL local\n- \`pnpm db:down\`: para o PostgreSQL sem remover o volume\n- \`pnpm auth:up\`: provisiona e sobe o Keycloak local\n- \`pnpm auth:down\`: para o Keycloak sem remover dados\n- \`pnpm db:migrate\`: aplica migrations Prisma no ambiente local\n- \`pnpm db:check\`: valida schema e migrations com um banco de shadow\n- \`pnpm db:deploy\`: aplica migrations em produção com prisma migrate deploy\n- \`pnpm db:seed\`: executa o seed de desenvolvimento\n- \`pnpm db:studio\`: abre o Prisma Studio\n\n## Configuração inicial\n\nRevise o arquivo \`.env\` gerado automaticamente antes de compartilhar o projeto.\n\n## Usuários de desenvolvimento\n\nAs contas de teste usam a senha definida por \`DEV_TEST_USER_PASSWORD\` no \`.env\`.\n`);
 
 updateText('compose.yaml', (text) => text
   .replace(/appstart-postgres/g, `${projectName}-postgres`)

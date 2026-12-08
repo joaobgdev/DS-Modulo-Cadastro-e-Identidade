@@ -22,6 +22,7 @@ describe('Headless Direct Login', () => {
           name: 'Ada Lovelace',
           email: 'ada@example.com',
           role: UserRole.ADMIN,
+          roles: ['user', 'admin'],
         },
       }),
     };
@@ -103,6 +104,7 @@ describe('Headless Direct Login', () => {
         name: 'Ada Lovelace',
         email: 'ada@example.com',
         role: UserRole.ADMIN,
+        roles: ['user', 'admin'],
       },
     });
   });

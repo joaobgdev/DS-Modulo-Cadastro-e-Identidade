@@ -405,7 +405,7 @@
             "appstart_session": []
           }
         ],
-        "summary": "Listar usuários com paginação e busca (ADMIN)",
+        "summary": "Listar usuários com paginação e busca",
         "tags": [
           "users"
         ]
@@ -480,7 +480,7 @@
             "appstart_session": []
           }
         ],
-        "summary": "Criar usuário e provisionar perfil (ADMIN)",
+        "summary": "Criar usuário e provisionar perfil",
         "tags": [
           "users"
         ]
@@ -603,7 +603,7 @@
             "appstart_session": []
           }
         ],
-        "summary": "Obter detalhes de um usuário por ID (ADMIN)",
+        "summary": "Obter detalhes de um usuário por ID",
         "tags": [
           "users"
         ]
@@ -687,7 +687,7 @@
             "appstart_session": []
           }
         ],
-        "summary": "Atualizar usuário e sincronizar perfil (ADMIN)",
+        "summary": "Atualizar usuário e sincronizar perfil",
         "tags": [
           "users"
         ]
@@ -773,7 +773,7 @@
             "appstart_session": []
           }
         ],
-        "summary": "Ativar ou desativar usuário (ADMIN)",
+        "summary": "Ativar ou desativar usuário",
         "tags": [
           "users"
         ]
@@ -849,7 +849,7 @@
             "appstart_session": []
           }
         ],
-        "summary": "Aprovar solicitação de cadastro (ADMIN)",
+        "summary": "Aprovar solicitação de cadastro",
         "tags": [
           "users"
         ]
@@ -1336,13 +1336,24 @@
               "ESTUDANTE"
             ],
             "example": "USER"
+          },
+          "roles": {
+            "example": [
+              "user",
+              "CLINICA_GESTOR"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
           "id",
           "name",
           "email",
-          "role"
+          "role",
+          "roles"
         ]
       },
       "AuthMeResponseDto": {

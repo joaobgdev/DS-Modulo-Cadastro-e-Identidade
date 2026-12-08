@@ -135,6 +135,10 @@ pnpm run setup
 
 Não feche o terminal e não aperte `Ctrl+C` enquanto o comando não terminar de rodar.
 
+O setup importa os secrets locais definidos por `KEYCLOAK_CLIENT_SECRET` e `KEYCLOAK_ADMIN_CLIENT_SECRET` no `.env`; não é necessário copiá-los manualmente do console. Esses valores são apenas para desenvolvimento local; não use secrets do Keycloak compartilhado.
+
+O realm e os client IDs mudaram de `appstart` para `clinicadigital` / `clinicadigital-shell*`. Se você já tinha um `.env`, atualize `KEYCLOAK_REALM`, `KEYCLOAK_CLIENT_ID` e `KEYCLOAK_ADMIN_CLIENT_ID` conforme o `.env.example`. O realm antigo pode permanecer no volume; quando `clinicadigital` ainda não existir, o Keycloak importa a nova configuração ao iniciar. Um realm `clinicadigital` que já exista não é atualizado pela importação automática. Nesse caso, atualize-o pelo console ou faça um reset local consciente: `docker compose down -v` apaga **todos** os dados locais do PostgreSQL e do Keycloak.
+
 ### Passo 7 — Iniciar a aplicação
 
 Quando o `pnpm run setup` terminar, execute:
@@ -146,11 +150,12 @@ pnpm dev
 ### Passo 8 — Abrir no navegador e entrar
 
 1. Abra o navegador e acesse: **http://localhost:5173**
-2. Entre com uma das contas de teste abaixo:
+2. Entre com uma conta de teste do realm. Por exemplo:
 
-Perfil - E-mail - Senha
-Administrador - `admin@appstart.local` - `ChangeMe123456!`
-Usuário comum - `user@appstart.local` - `ChangeMe123456!`
+Gestor da clínica - `clinica.gestor@clindig.local`
+Profissional de saúde - `clinica.profissional.saude@clindig.local`
+
+Use para essas contas a senha definida em `DEV_TEST_USER_PASSWORD` no `.env`. A lista completa está no arquivo do realm gerado em `infra/keycloak/realm-import`.
 
 ### Cadastro de clínicas
 
@@ -197,7 +202,7 @@ pnpm dev
 | `port is already allocated` na porta **8080** (Keycloak) | Feche o programa que usa a 8080 **ou** troque `KEYCLOAK_PORT=8080` por `KEYCLOAK_PORT=8081` no `.env` e rode `pnpm run setup` de novo |
 | `A porta 3000 já está em uso para API` ou `A porta 5173 já está em uso para frontend` | Feche o outro terminal/programa. Para a API, você pode trocar `API_PORT` no `.env` |
 | `Keycloak não ficou pronto dentro do tempo esperado` | Rode `docker compose logs keycloak` para ver o motivo e tente de novo com `pnpm auth:up` |
-| Não consigo entrar com `admin@appstart.local` | Faça o **reset completo** abaixo |
+| Não consigo entrar com uma conta `@clindig.local` | Confira se o realm local `clinicadigital` foi importado e se a senha corresponde a `DEV_TEST_USER_PASSWORD` no `.env` |
 
 ### Reset completo (apaga TODOS os dados locais e recomeça do zero)
 

@@ -9,11 +9,11 @@ const config: AuthConfig = {
   apiBaseUrl: 'http://localhost:3000',
   webBaseUrl: 'http://localhost:5173',
   keycloakBaseUrl: 'http://localhost:8080',
-  realm: 'appstart',
-  issuer: 'http://localhost:8080/realms/appstart',
-  clientId: 'appstart-api',
+  realm: 'clinicadigital',
+  issuer: 'http://localhost:8080/realms/clinicadigital',
+  clientId: 'clinicadigital-shell',
   clientSecret: 'client-secret',
-  adminClientId: 'appstart-admin',
+  adminClientId: 'clinicadigital-shell-admin',
   adminClientSecret: 'admin-secret',
   callbackUrl: 'http://localhost:3000/api/v1/auth/callback',
   sessionCookieName: 'appstart_session',
@@ -46,10 +46,10 @@ describe('KeycloakAdminService', () => {
       .mockResolvedValueOnce(jsonResponse({ access_token: 'admin-token', expires_in: 300 }))
       .mockResolvedValueOnce(new Response(null, {
         status: 201,
-        headers: { location: 'http://localhost:8080/admin/realms/appstart/users/kc-user-id' },
+        headers: { location: 'http://localhost:8080/admin/realms/clinicadigital/users/kc-user-id' },
       }))
       .mockResolvedValueOnce(jsonResponse([]))
-      .mockResolvedValueOnce(jsonResponse({ id: 'patient-role-id', name: 'paciente' }))
+      .mockResolvedValueOnce(jsonResponse({ id: 'user-role-id', name: 'user' }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
 
     await service.createUser({
@@ -64,6 +64,9 @@ describe('KeycloakAdminService', () => {
       firstName: 'Maria',
       lastName: 'Silva Santos',
     });
+    expect(JSON.parse(String(fetchMock.mock.calls[4]?.[1]?.body))).toEqual([
+      { id: 'user-role-id', name: 'user' },
+    ]);
   });
 
   it('keeps the required last name populated for a one-word name', async () => {
@@ -74,7 +77,7 @@ describe('KeycloakAdminService', () => {
         headers: { location: 'http://localhost:8080/admin/realms/appstart/users/kc-user-id' },
       }))
       .mockResolvedValueOnce(jsonResponse([]))
-      .mockResolvedValueOnce(jsonResponse({ id: 'patient-role-id', name: 'paciente' }))
+      .mockResolvedValueOnce(jsonResponse({ id: 'user-role-id', name: 'user' }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
 
     await service.createUser({
@@ -91,6 +94,34 @@ describe('KeycloakAdminService', () => {
     });
   });
 
+  it('assigns the base user role alongside the new health-professional role', async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ access_token: 'admin-token', expires_in: 300 }))
+      .mockResolvedValueOnce(new Response(null, {
+        status: 201,
+        headers: { location: 'http://localhost:8080/admin/realms/appstart/users/kc-user-id' },
+      }))
+      .mockResolvedValueOnce(jsonResponse([]))
+      .mockResolvedValueOnce(jsonResponse({ id: 'user-role-id', name: 'user' }))
+      .mockResolvedValueOnce(jsonResponse({
+        id: 'health-role-id',
+        name: 'CLINICA_PROFISSIONAL_SAUDE',
+      }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    await service.createUser({
+      name: 'Maria Silva',
+      email: 'maria@example.com',
+      role: UserRole.SAUDE,
+      password: 'a-secure-password-123',
+    });
+
+    expect(JSON.parse(String(fetchMock.mock.calls[5]?.[1]?.body))).toEqual([
+      { id: 'user-role-id', name: 'user' },
+      { id: 'health-role-id', name: 'CLINICA_PROFISSIONAL_SAUDE' },
+    ]);
+  });
+
   it('preserves both name fields when updating a Keycloak user', async () => {
     const existingUser = {
       id: 'kc-user-id',
@@ -105,7 +136,7 @@ describe('KeycloakAdminService', () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse({ access_token: 'admin-token', expires_in: 300 }))
       .mockResolvedValueOnce(jsonResponse(existingUser))
-      .mockResolvedValueOnce(jsonResponse([{ id: 'patient-role-id', name: 'paciente' }]))
+      .mockResolvedValueOnce(jsonResponse([{ id: 'user-role-id', name: 'user' }]))
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
 
     await service.updateUser('kc-user-id', { name: 'Maria Clara da Silva' });

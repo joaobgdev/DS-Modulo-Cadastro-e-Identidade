@@ -36,6 +36,7 @@ class InMemoryPrisma {
       const profile = {
         id: randomUUID(),
         roleSnapshot: UserRole.USER,
+        keycloakRoles: [],
         isActiveLocal: true,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -159,7 +160,7 @@ class FakeOidcProvider {
   private readonly codes = new Map<string, { nonce: string; challenge: string; identity: FakeIdentity }>();
   origin = '';
   issuer = '';
-  clientId = 'appstart-server';
+  clientId = 'clinicadigital-shell';
 
   async start(): Promise<void> {
     const publicJwk = await exportJWK(this.keyPair.publicKey);
@@ -258,10 +259,10 @@ describe('Keycloak BFF authentication (e2e)', () => {
       API_BASE_URL: 'http://localhost:3000',
       WEB_BASE_URL: 'http://localhost:5173',
       KEYCLOAK_BASE_URL: provider.origin,
-      KEYCLOAK_REALM: 'appstart',
+      KEYCLOAK_REALM: 'clinicadigital',
       KEYCLOAK_CLIENT_ID: provider.clientId,
       KEYCLOAK_CLIENT_SECRET: 'test-secret',
-      KEYCLOAK_ADMIN_CLIENT_ID: 'appstart-admin',
+      KEYCLOAK_ADMIN_CLIENT_ID: 'clinicadigital-shell-admin',
       KEYCLOAK_ADMIN_CLIENT_SECRET: 'test-admin-secret',
       SESSION_TTL_HOURS: '24',
       SESSION_COOKIE_NAME: 'appstart_session',
@@ -311,6 +312,7 @@ describe('Keycloak BFF authentication (e2e)', () => {
       keycloakUserId: 'keycloak-admin-subject',
       email: 'admin@appstart.local',
       roleSnapshot: UserRole.ADMIN,
+      keycloakRoles: ['admin'],
     });
     expect(database.sessions).toHaveLength(1);
     expect(database.sessions[0].tokenHash).toMatch(/^[a-f0-9]{64}$/);
@@ -322,6 +324,7 @@ describe('Keycloak BFF authentication (e2e)', () => {
         name: 'Administrador AppStart',
         email: 'admin@appstart.local',
         role: 'ADMIN',
+        roles: ['admin'],
       }),
     });
     expect(me.body.user).not.toHaveProperty('keycloakUserId');

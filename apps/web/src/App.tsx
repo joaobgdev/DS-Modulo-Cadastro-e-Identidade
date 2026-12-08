@@ -77,7 +77,7 @@ export function App() {
                 <Route
                   path="/users"
                   element={
-                    <ProtectedRoute requiredRole="ADMIN">
+                    <ProtectedRoute requiredRoles={['CLINICA_GESTOR']}>
                       <UsersPage />
                     </ProtectedRoute>
                   }

@@ -24,7 +24,6 @@ O script solicita:
 - descrição do projeto;
 - nome do banco em snake_case;
 - portas iniciais da API, frontend, PostgreSQL e Keycloak;
-- e-mail e nome do administrador inicial;
 - remote Git opcional.
 
 ## Uso não interativo
@@ -38,9 +37,7 @@ O script solicita:
   --api-port 3000 \
   --web-port 5173 \
   --db-port 5432 \
-  --keycloak-port 8080 \
-  --admin-email admin@meu-projeto.local \
-  --admin-name "Administrador"
+  --keycloak-port 8080
 ```
 
 ## Flags úteis
@@ -67,7 +64,7 @@ O projeto derivado recebe automaticamente:
 - banco da aplicação;
 - nome do banco do Keycloak;
 - nome do realm e do client;
-- credenciais dos usuários demo (`admin` e `user`);
+- senha das contas de teste via `DEV_TEST_USER_PASSWORD`;
 - variáveis `KEYCLOAK_*` no `.env`;
 - porta independente configurável por `--keycloak-port`.
 

@@ -60,7 +60,7 @@ describe('ProtectedRoute', () => {
     mockUseAuth.mockReturnValue({
       isLoading: false,
       isAuthenticated: true,
-      user: { id: 'usr_1', name: 'Ada', email: 'ada@example.com', role: 'USER' },
+      user: { id: 'usr_1', name: 'Ada', email: 'ada@example.com', role: 'USER', roles: ['user', 'CLINICA_MEDICO'] },
     });
 
     render(
@@ -78,12 +78,61 @@ describe('ProtectedRoute', () => {
     mockUseAuth.mockReturnValue({
       isLoading: false,
       isAuthenticated: true,
-      user: { id: 'usr_1', name: 'Ada', email: 'ada@example.com', role: 'USER' },
+      user: { id: 'usr_1', name: 'Ada', email: 'ada@example.com', role: 'USER', roles: ['user', 'CLINICA_MEDICO'] },
     });
 
     render(
       <MemoryRouter initialEntries={['/users']}>
-        <ProtectedRoute requiredRole="ADMIN">
+        <ProtectedRoute requiredRoles={['CLINICA_GESTOR']}>
+          <div>Painel de Usuários</div>
+        </ProtectedRoute>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('Acesso Restrito')).toBeInTheDocument();
+    expect(screen.queryByText('Painel de Usuários')).not.toBeInTheDocument();
+  });
+
+  it('grants access when a required role appears in the complete Keycloak role list', () => {
+    mockUseAuth.mockReturnValue({
+      isLoading: false,
+      isAuthenticated: true,
+      user: {
+        id: 'usr_1',
+        name: 'Ada',
+        email: 'ada@example.com',
+        role: 'USER',
+        roles: ['user', 'CLINICA_GESTOR', 'CLINICA_MEDICO'],
+      },
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/users']}>
+        <ProtectedRoute requiredRoles={['CLINICA_GESTOR']}>
+          <div>Painel de Usuários</div>
+        </ProtectedRoute>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('Painel de Usuários')).toBeInTheDocument();
+  });
+
+  it('does not authorize from the legacy single role field', () => {
+    mockUseAuth.mockReturnValue({
+      isLoading: false,
+      isAuthenticated: true,
+      user: {
+        id: 'usr_1',
+        name: 'Ada',
+        email: 'ada@example.com',
+        role: 'ADMIN',
+        roles: ['user'],
+      },
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/users']}>
+        <ProtectedRoute requiredRoles={['ADMIN']}>
           <div>Painel de Usuários</div>
         </ProtectedRoute>
       </MemoryRouter>,

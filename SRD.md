@@ -161,7 +161,7 @@ O AppStart deve oferecer uma arquitetura inicial coerente, compreensível e modi
 | --- | --- | --- |
 | Visitante | Pessoa não autenticada. | Acessar login e endpoints explicitamente públicos. |
 | Usuário | Pessoa autenticada com papel `USER`. | Acessar funcionalidades comuns e seus próprios dados. |
-| Administrador | Pessoa autenticada com papel `ADMIN`. | Gerenciar usuários e acessar funções administrativas. |
+| Administrador | Pessoa autenticada com cargos de gestão definidos no Keycloak. | Acessar funções administrativas autorizadas pelos cargos efetivos. |
 | Desenvolvedor aluno | Pessoa que modifica uma aplicação derivada. | Usar scripts, documentação, testes e estrutura do repositório. |
 | Mantenedor | Pessoa que evolui o template. | Alterar infraestrutura compartilhada e publicar versões. |
 
@@ -397,7 +397,7 @@ O cliente HTTP gerado não deve ser editado manualmente. Componentes genéricos 
 | ID | Prioridade | Requisito | Critério de aceite resumido |
 | --- | --- | --- | --- |
 | RF-AUTZ-001 | Must | Todo endpoint deve ser protegido por padrão. | Somente endpoints marcados explicitamente como públicos dispensam sessão. |
-| RF-AUTZ-002 | Must | O sistema deve oferecer decorator e guard para papéis mapeados a partir das roles do Keycloak. | Endpoint administrativo rejeita sessão sem role `ADMIN` efetiva com 403. |
+| RF-AUTZ-002 | Must | O sistema deve oferecer decorator e guard para cargos efetivos recebidos do Keycloak. | Endpoint administrativo rejeita sessão sem ao menos um dos cargos exigidos com 403. |
 | RF-AUTZ-003 | Must | A autorização deve ser validada no backend, independentemente da interface. | Chamada HTTP direta não contorna a restrição visual. |
 | RF-AUTZ-004 | Must | A interface deve ocultar ou desabilitar ações incompatíveis com o papel. | Usuário comum não vê ações administrativas. |
 | RF-AUTZ-005 | Must | O papel não deve ser aceito de entrada em operações de autoatendimento. | Usuário não consegue elevar o próprio papel por mass assignment nem por manipulação de payload local. |
@@ -554,11 +554,11 @@ erDiagram
 | `POST` | `/api/v1/auth/logout-all` | Autenticado | Encerrar todas as sessões locais do usuário. |
 | `GET` | `/api/v1/auth/me` | Autenticado | Obter usuário atual. |
 | `GET` | `/api/v1/auth/account` | Autenticado | Redirecionar para gerenciamento de conta ou senha no Keycloak, quando aplicável. |
-| `GET` | `/api/v1/users` | `ADMIN` | Listar usuários. |
-| `POST` | `/api/v1/users` | `ADMIN` | Criar usuário com provisionamento no Keycloak. |
-| `GET` | `/api/v1/users/:id` | `ADMIN` | Consultar usuário. |
-| `PATCH` | `/api/v1/users/:id` | `ADMIN` | Atualizar perfil local ou metadados sincronizados. |
-| `PATCH` | `/api/v1/users/:id/status` | `ADMIN` | Ativar ou desativar conta. |
+| `GET` | `/api/v1/users` | `CLINICA_GESTOR` | Listar usuários. |
+| `POST` | `/api/v1/users` | `CLINICA_GESTOR` | Criar usuário com provisionamento no Keycloak. |
+| `GET` | `/api/v1/users/:id` | `CLINICA_GESTOR` | Consultar usuário. |
+| `PATCH` | `/api/v1/users/:id` | `CLINICA_GESTOR` | Atualizar perfil local ou metadados sincronizados. |
+| `PATCH` | `/api/v1/users/:id/status` | `CLINICA_GESTOR` | Ativar ou desativar conta. |
 | `GET` | `/api/v1/demo/tasks` | Autenticado | Listar registros de referência. |
 | `POST` | `/api/v1/demo/tasks` | Autenticado | Criar registro. |
 | `GET` | `/api/v1/demo/tasks/:id` | Autenticado | Consultar registro. |
@@ -650,15 +650,14 @@ O cookie de sessão é emitido pela aplicação após o callback bem-sucedido co
 | `KEYCLOAK_REALM` | Sim | Realm padrão provisionado para a aplicação. |
 | `KEYCLOAK_CLIENT_ID` | Sim | Client usado pela aplicação para iniciar autenticação. |
 | `KEYCLOAK_CLIENT_SECRET` | Conforme fluxo | Segredo do client confidencial quando aplicável. |
+| `KEYCLOAK_ADMIN_CLIENT_ID` | Sim | Client de service account para operações administrativas no Keycloak. |
+| `KEYCLOAK_ADMIN_CLIENT_SECRET` | Sim | Secret gerado localmente para o client administrativo. |
 | `KEYCLOAK_ADMIN_USER` | Desenvolvimento | Conta administrativa local para provisionamento. |
 | `KEYCLOAK_ADMIN_PASSWORD` | Desenvolvimento | Senha administrativa local do Keycloak. |
 | `KEYCLOAK_PASSWORD_MIN_LENGTH` | Não | Comprimento mínimo das senhas do realm local. |
+| `DEV_TEST_USER_PASSWORD` | Desenvolvimento | Senha compartilhada pelos usuários de teste do realm local. |
 | `SESSION_TTL_HOURS` | Não | Duração absoluta da sessão local. |
 | `SESSION_COOKIE_NAME` | Não | Nome do cookie. |
-| `DEV_ADMIN_EMAIL` | Desenvolvimento | E-mail do usuário administrador de demonstração. |
-| `DEV_ADMIN_PASSWORD` | Desenvolvimento | Senha do usuário administrador de demonstração. |
-| `DEV_USER_EMAIL` | Desenvolvimento | E-mail do usuário comum de demonstração. |
-| `DEV_USER_PASSWORD` | Desenvolvimento | Senha do usuário comum de demonstração. |
 | `SWAGGER_ENABLED` | Não | Controla a interface de documentação. |
 | `LOG_LEVEL` | Não | Nível mínimo de log. |
 

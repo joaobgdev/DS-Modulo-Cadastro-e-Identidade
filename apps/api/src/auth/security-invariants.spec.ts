@@ -28,6 +28,15 @@ describe('authentication security invariants', () => {
     expect(renderer).toContain("'id.token.claim': 'true'");
   });
 
+  it('limits the admin client to explicit realm-management roles', () => {
+    const renderer = readFileSync(resolve(process.cwd(), '../../scripts/keycloak-render-realm.mjs'), 'utf8');
+    expect(renderer).toContain('secret: env.KEYCLOAK_CLIENT_SECRET');
+    expect(renderer).toContain('secret: env.KEYCLOAK_ADMIN_CLIENT_SECRET');
+    expect(renderer).toContain("client: 'realm-management'");
+    expect(renderer).toContain('fullScopeAllowed: false');
+    expect(renderer).toContain('scopeMappings: [');
+  });
+
   it('requires HTTPS URLs in production', () => {
     expect(() => createAuthConfig({
       NODE_ENV: 'production',
@@ -36,10 +45,10 @@ describe('authentication security invariants', () => {
       API_BASE_URL: 'http://api.example.test',
       WEB_BASE_URL: 'https://app.example.test',
       KEYCLOAK_BASE_URL: 'https://id.example.test',
-      KEYCLOAK_REALM: 'appstart',
-      KEYCLOAK_CLIENT_ID: 'appstart-server',
+      KEYCLOAK_REALM: 'clinicadigital',
+      KEYCLOAK_CLIENT_ID: 'clinicadigital-shell',
       KEYCLOAK_CLIENT_SECRET: 'secret',
-      KEYCLOAK_ADMIN_CLIENT_ID: 'appstart-admin',
+      KEYCLOAK_ADMIN_CLIENT_ID: 'clinicadigital-shell-admin',
       KEYCLOAK_ADMIN_CLIENT_SECRET: 'admin-secret',
       SESSION_TTL_HOURS: '24',
       SESSION_COOKIE_NAME: 'session',

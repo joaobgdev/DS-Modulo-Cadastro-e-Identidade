@@ -97,6 +97,7 @@ model UserProfile {
   state                     BrazilianState?
   socialName                String?
   roleSnapshot              UserRole                   @default(USER)
+  keycloakRoles             String[]                   @default([])
   requestedRole             UserRole?
   isActiveLocal             Boolean                    @default(true)
   createdAt                 DateTime                   @default(now())

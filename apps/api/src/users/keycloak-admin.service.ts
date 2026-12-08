@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import type { UserRole } from '@prisma/client';
 import { AUTH_CONFIG, type AuthConfig } from '../config/auth.config';
+import { ROLE_TO_KEYCLOAK } from '../auth/keycloak-role-mapping';
 
 interface KeycloakUserRepresentation {
   id: string;
@@ -42,16 +43,6 @@ export interface ProviderUserInput {
   password?: string;
   enabled?: boolean;
 }
-
-const ROLE_TO_KEYCLOAK: Record<UserRole, string> = {
-  ADMIN: 'admin',
-  USER: 'user',
-  CLINICA: 'clinica',
-  PACIENTE: 'paciente',
-  ADMINISTRATIVO: 'administrativo',
-  SAUDE: 'saude',
-  ESTUDANTE: 'estudante',
-};
 
 const APPLICATION_KEYCLOAK_ROLES = new Set(Object.values(ROLE_TO_KEYCLOAK));
 
@@ -112,7 +103,7 @@ export class KeycloakAdminService {
     );
 
     const matchedEntry = (Object.entries(ROLE_TO_KEYCLOAK) as [UserRole, string][]).find(
-      ([, kcRole]) => roles.some((role) => role.name === kcRole),
+      ([, kcRole]) => kcRole !== 'user' && roles.some((role) => role.name === kcRole),
     );
 
     return {
@@ -182,11 +173,15 @@ export class KeycloakAdminService {
       }, [204]);
     }
 
-    const roleName = ROLE_TO_KEYCLOAK[role] ?? 'user';
-    const desired = await this.json<KeycloakRoleRepresentation>(`/roles/${encodeURIComponent(roleName)}`);
+    const roleNames = [...new Set(['user', ROLE_TO_KEYCLOAK[role] ?? 'user'])];
+    const desired = await Promise.all(
+      roleNames.map((roleName) =>
+        this.json<KeycloakRoleRepresentation>(`/roles/${encodeURIComponent(roleName)}`),
+      ),
+    );
     await this.request(mappingPath, {
       method: 'POST',
-      body: JSON.stringify([desired]),
+      body: JSON.stringify(desired),
     }, [204]);
   }
 
